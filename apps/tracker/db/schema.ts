@@ -90,3 +90,9 @@ export const deliveries = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.updateId, table.platform, table.userId] })],
 );
+
+/** How far into each source's changes the sync job has read. */
+export const sourceCursors = sqliteTable("source_cursors", {
+  source: text("source").primaryKey(),
+  position: integer("position").notNull(),
+});

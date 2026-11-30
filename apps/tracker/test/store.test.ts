@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 
-import type { Messengers } from "@blue-orchid/core";
-import { Catalog, deliverNotifications, ScheduleSources, Subscriptions, syncSchedule } from "@blue-orchid/core";
-import { frieren, makeInMemory, release, show as showWith } from "@blue-orchid/core/testing";
+import type { Messengers, Source } from "@blue-orchid/core";
+import { Catalog, Cursors, deliverNotifications, Subscriptions, syncSchedule } from "@blue-orchid/core";
+import { fakeSource, frieren, makeInMemory, release, show as showWith } from "@blue-orchid/core/testing";
 import { ChatIdentity, releaseKey, Show, ShowId, Update, UpdateId } from "@blue-orchid/domain";
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { createDb } from "void/db";
@@ -62,10 +62,11 @@ describe("store on D1", () => {
       const store = yield* localStore;
       const memory = yield* makeInMemory({});
       const moved = release({ airsAt: at("2026-01-09T16:30:00Z") });
-      const source = ScheduleSources.layer([
-        { name: "fake", fetch: () => Effect.succeed({ shows: [frieren], releases: [moved] }) },
-      ]);
-      const run = <A, E>(effect: Effect.Effect<A, E, Catalog | Subscriptions | ScheduleSources | Messengers>) =>
+      const source = fakeSource({
+        changes: (since) => Effect.succeed([{ id: frieren.id, changedAt: since }]),
+        load: () => Effect.succeed(Option.some({ show: frieren, releases: [moved] })),
+      });
+      const run = <A, E>(effect: Effect.Effect<A, E, Catalog | Cursors | Subscriptions | Source | Messengers>) =>
         effect.pipe(Effect.provide(store), Effect.provide(Layer.merge(memory.layer, source)));
 
       yield* run(
@@ -75,14 +76,33 @@ describe("store on D1", () => {
       );
       yield* run(Subscriptions.use((subscriptions) => subscriptions.follow(reader, frieren.id)));
 
-      expect(yield* run(syncSchedule())).toEqual({ sources: 1, failedSources: 0, releases: 1, updates: 1 });
+      // The first run starts the cursor, and the later ones read the changes since it.
+      expect(yield* run(syncSchedule())).toMatchObject({ changed: 0, updates: 0 });
+      expect(yield* run(syncSchedule())).toMatchObject({ changed: 1, releases: 1, updates: 1 });
       yield* run(deliverNotifications());
-      expect(yield* run(syncSchedule())).toEqual({ sources: 1, failedSources: 0, releases: 1, updates: 0 });
+      expect(yield* run(syncSchedule())).toMatchObject({ changed: 1, releases: 1, updates: 0 });
       yield* run(deliverNotifications());
 
       expect((yield* memory.sent).map((sent) => sent.userId)).toEqual(["1001"]);
       const stored = yield* run(Catalog.use((catalog) => catalog.releasesByKey([releaseKey(moved)])));
       expect(stored.map((row) => DateTime.formatIso(row.release.airsAt))).toEqual(["2026-01-09T16:30:00.000Z"]);
+    }),
+  );
+
+  it.effect(
+    "moves a cursor forward only, so a late run never takes it back",
+    Effect.fn(function* () {
+      const store = yield* localStore;
+      const read = yield* Effect.gen(function* () {
+        const cursors = yield* Cursors;
+        const before = yield* cursors.get("fake");
+        yield* cursors.advance("fake", at("2026-01-05T10:00:00Z"));
+        yield* cursors.advance("fake", at("2026-01-05T09:00:00Z"));
+        yield* cursors.advance("other", at("2026-01-01T00:00:00Z"));
+        return { before, after: yield* cursors.get("fake") };
+      }).pipe(Effect.provide(store));
+      expect(read.before).toEqual(Option.none());
+      expect(Option.map(read.after, DateTime.formatIso)).toEqual(Option.some("2026-01-05T10:00:00.000Z"));
     }),
   );
 
@@ -217,7 +237,7 @@ describe("store on D1", () => {
   );
 
   it.effect(
-    "stores a schedule source's show only when the catalog lacks it, so catalog details stay",
+    "stores a synced show only when the catalog lacks it, so catalog details stay",
     Effect.fn(function* () {
       const store = yield* localStore;
       const found = yield* Effect.gen(function* () {

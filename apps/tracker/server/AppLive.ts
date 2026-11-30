@@ -1,7 +1,7 @@
 import { DiscordConfig, DiscordRoutes, makeDiscordMessenger } from "@blue-orchid/discord";
-import { CatalogSource, Messengers, ScheduleSources } from "@blue-orchid/core";
+import { Messengers, Source } from "@blue-orchid/core";
 import { SourceUnavailable } from "@blue-orchid/domain";
-import { makeTheTvdbCatalog, makeTheTvdbSchedule } from "@blue-orchid/source-thetvdb";
+import { makeTheTvdb } from "@blue-orchid/source-thetvdb";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServerResponse } from "effect/http";
 import { env } from "void/env";
@@ -29,31 +29,26 @@ const MessengersLive = Layer.effect(
   }),
 );
 
-const theTvdbKey = Option.fromUndefinedOr(env.THETVDB_API_KEY).pipe(Option.map(Redacted.make));
+const missingKey = new SourceUnavailable({ source: "thetvdb", cause: "THETVDB_API_KEY is missing." });
 
-/** Schedule sources, most trusted first. See packages/core/src/ports/ScheduleSources.ts. */
-const SourcesLive = Layer.effect(
-  ScheduleSources,
-  Effect.gen(function* () {
-    return Option.isSome(theTvdbKey) ? [yield* makeTheTvdbSchedule(theTvdbKey.value)] : [];
-  }),
-);
-
-/** Without THETVDB_API_KEY the catalog import fails each run and logs why, and the site keeps the shows it has. */
-const CatalogSourceLive = Layer.effect(
-  CatalogSource,
-  Option.isSome(theTvdbKey)
-    ? makeTheTvdbCatalog(theTvdbKey.value)
-    : Effect.succeed(
-        CatalogSource.of({
+/** Without THETVDB_API_KEY every job run logs why it got nothing, and the site keeps the catalog it has. */
+const SourceLive = Layer.effect(
+  Source,
+  env.THETVDB_API_KEY === undefined
+    ? Effect.succeed(
+        Source.of({
           name: "thetvdb",
-          fetch: () => Effect.fail(new SourceUnavailable({ source: "thetvdb", cause: "THETVDB_API_KEY is missing." })),
+          shows: () => Effect.fail(missingKey),
+          airing: () => Effect.fail(missingKey),
+          changes: () => Effect.fail(missingKey),
+          load: () => Effect.fail(missingKey),
         }),
-      ),
+      )
+    : makeTheTvdb(Redacted.make(env.THETVDB_API_KEY)),
 );
 
 /** Every service the app's use cases need. Routes, crons and GraphQL all run on this. */
-export const AppLive = Layer.mergeAll(StoreLive, SourcesLive, CatalogSourceLive, MessengersLive).pipe(
+export const AppLive = Layer.mergeAll(StoreLive, SourceLive, MessengersLive).pipe(
   Layer.provideMerge(DiscordConfigLive),
   Layer.provide(FetchHttpClient.layer),
 );
