@@ -1,1 +1,1 @@
-export { makeTheTvdbCatalog, makeTheTvdbSchedule, theTvdbApi } from "./source.ts";
+export { makeTheTvdb } from "./source.ts";

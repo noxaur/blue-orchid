@@ -15,7 +15,7 @@ We can't compromise on these.
 - **Your time, your week:** every release time is shown in the reader's zone, or in one they pick such as JST,
   and a week is seven local calendar days, even where clocks skip midnight. Nobody converts a time in their head.
 - **Our own catalog:** every surface, agents through the API included, reads our own stored catalog and never
-  calls a schedule source while serving. We link out to other platforms and import from them, such as a watch
+  calls the source while serving. We link out to other platforms and import from them, such as a watch
   list; showing the schedule never waits on them.
 
 ## General principles
@@ -39,7 +39,7 @@ We can't compromise on these.
 ## How it works
 
 One Void app on Cloudflare serves the website, the API and the bot, and runs three crons: `import-catalog` refreshes
-shows from the catalog source, `sync-schedule` writes releases and updates into D1, `deliver-notifications` sends
+shows from the source, `sync-schedule` writes releases and updates into D1, `deliver-notifications` sends
 them. Dependencies point inward: `apps/tracker` →
 adapters (`graphql`, `discord`, `source-thetvdb`, `web`) → `core` → `domain`. `tools/lint/dependency-cruiser.cjs` holds what each
 package may import, and `docs/internals/architecture.md` traces a request and a cron run.
@@ -50,7 +50,7 @@ package may import, and `docs/internals/architecture.md` traces a request and a 
 | `packages/core`           | Use cases, ports, chat commands, jobs, in-memory fakes       | `packages/core/AGENTS.md`           |
 | `packages/graphql`        | The API (Pothos, Yoga) and the website's operations          | `packages/graphql/AGENTS.md`        |
 | `packages/discord`        | Discord slash commands and DMs                               | `packages/discord/AGENTS.md`        |
-| `packages/source-thetvdb` | TheTVDB as the catalog and schedule source                   | `packages/source-thetvdb/AGENTS.md` |
+| `packages/source-thetvdb` | TheTVDB as the source of shows and releases                  | `packages/source-thetvdb/AGENTS.md` |
 | `packages/web`            | The website (React, TanStack Router)                         | `packages/web/AGENTS.md`            |
 | `apps/tracker`            | The Void app: wiring, database, routes, crons, auth, deploys | `apps/tracker/AGENTS.md`            |
 | `infra`                   | The Alchemy stack, for cloud resources Void does not own     | `docs/internals/hosting.md`         |

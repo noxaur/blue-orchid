@@ -1,10 +1,11 @@
 import type { ChatIdentity, Release, ShowId, Update } from "@blue-orchid/domain";
 import { MessageNotSent, releaseKey, Show, ShowNotFound } from "@blue-orchid/domain";
-import { DateTime, Effect, Layer, Ref } from "effect";
+import { DateTime, Effect, Layer, Option, Ref } from "effect";
 
 import type { Reply } from "../chat/Reply.ts";
 import type { StoredRelease } from "../ports/Catalog.ts";
 import { Catalog } from "../ports/Catalog.ts";
+import { Cursors } from "../ports/Cursors.ts";
 import { Messengers } from "../ports/Messengers.ts";
 import type { PendingDelivery } from "../ports/Subscriptions.ts";
 import { claimLease, maxAttempts, Subscriptions } from "../ports/Subscriptions.ts";
@@ -30,7 +31,7 @@ const identityKey = (identity: ChatIdentity) => `${identity.platform}:${identity
 const deliveryKey = (update: string, identity: ChatIdentity) => `${update}|${identityKey(identity)}`;
 
 /**
- * In-memory Catalog, Subscriptions and Messengers for tests. `sent` holds every message the messengers sent.
+ * In-memory Catalog, Cursors, Subscriptions and Messengers for tests. `sent` holds every message the messengers sent.
  * `failFor` makes sends to a user id fail: `true` permanently, `false` for now.
  */
 export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
@@ -48,6 +49,7 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
   const follows = yield* Ref.make<ReadonlyArray<Follow>>([]);
   const deliveries = yield* Ref.make(new Map<string, Delivery>());
   const sent = yield* Ref.make<ReadonlyArray<SentMessage>>([]);
+  const positions = yield* Ref.make(new Map<string, DateTime.Utc>());
 
   const catalog = Catalog.of({
     releasesBetween: Effect.fn("InMemory.releasesBetween")(function* (from, to) {
@@ -196,6 +198,15 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
     }),
   });
 
+  const cursors = Cursors.of({
+    get: (source) => Ref.get(positions).pipe(Effect.map((all) => Option.fromUndefinedOr(all.get(source)))),
+    advance: (source, to) =>
+      Ref.update(positions, (all) => {
+        const stored = all.get(source);
+        return stored !== undefined && DateTime.isGreaterThanOrEqualTo(stored, to) ? all : new Map(all).set(source, to);
+      }),
+  });
+
   const subscriptions = Subscriptions.of({
     follow: Effect.fn("InMemory.follow")(function* (identity, show) {
       const since = yield* DateTime.now;
@@ -288,10 +299,12 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
   return {
     layer: Layer.mergeAll(
       Layer.succeed(Catalog, catalog),
+      Layer.succeed(Cursors, cursors),
       Layer.succeed(Subscriptions, subscriptions),
       Layer.succeed(Messengers, messengers),
     ),
     sent: Ref.get(sent),
     updates: Ref.get(updates).pipe(Effect.map((all) => [...all.values()])),
+    cursor: (source: string) => cursors.get(source),
   };
 });
