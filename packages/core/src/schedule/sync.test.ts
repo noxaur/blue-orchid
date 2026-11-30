@@ -236,6 +236,35 @@ describe("syncSchedule's cursor", () => {
   );
 
   it.effect(
+    "takes every show changed at the same moment in one run, so the cursor can pass that moment",
+    Effect.fn(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(monday));
+      const many = Array.from({ length: 150 }, (_, index) => {
+        const id = ShowId.make(`thetvdb:${index}`);
+        return show({ id, siteIds: [id] });
+      });
+      const memory = yield* makeInMemory({ shows: many });
+      const layer = Layer.merge(
+        memory.layer,
+        fakeSource({
+          changes: (since) =>
+            Effect.succeed(
+              DateTime.isLessThanOrEqualTo(since, monday)
+                ? many.map((each) => ({ id: each.id, changedAt: monday }))
+                : [],
+            ),
+          load: (id) => Effect.succeed(Option.some({ show: frieren, releases: [release({ showId: id })] })),
+        }),
+      );
+      yield* syncSchedule().pipe(Effect.provide(layer));
+      yield* TestClock.adjust("30 minutes");
+
+      expect(yield* syncSchedule().pipe(Effect.provide(layer))).toMatchObject({ changed: 150, updates: 150 });
+      expect(yield* syncSchedule().pipe(Effect.provide(layer))).toMatchObject({ changed: 0, updates: 0 });
+    }),
+  );
+
+  it.effect(
     "starts again from now when the cursor is older than a rotation or two",
     Effect.fn(function* () {
       yield* TestClock.setTime(DateTime.toEpochMillis(monday));

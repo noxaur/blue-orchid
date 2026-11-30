@@ -74,12 +74,15 @@ export const syncSchedule = Effect.fn("Schedule.sync")(function* () {
   const known = yield* catalog.ownersOf([...new Set(listed.map((change) => change.id))]);
   const changed = new Set<ShowId>();
   let readTo = DateTime.subtractDuration(now, changesOverlap);
+  let lastTaken = readTo;
   for (const change of listed.filter((each) => known.has(each.id))) {
-    if (changed.size === maxChangedShows && !changed.has(change.id)) {
+    // The limit never splits changes of one moment: the next read starts at a moment, so it could not get past it.
+    if (changed.size >= maxChangedShows && !DateTime.Equivalence(change.changedAt, lastTaken)) {
       readTo = change.changedAt;
       break;
     }
     changed.add(change.id);
+    lastTaken = change.changedAt;
   }
   const turn = Math.floor(DateTime.toEpochMillis(now) / Duration.toMillis(runEvery)) % reconcileParts;
   const due = (Result.isSuccess(airing) ? airing.success : []).filter((id) => partOf(id) === turn);
