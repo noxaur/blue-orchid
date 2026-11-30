@@ -13,8 +13,7 @@ const frieren = {
   id: 424536,
   name: "葬送のフリーレン",
   firstAired: "2023-09-29",
-  lastAired: "2026-11-27",
-  nextAired: "2026-11-27",
+  lastAired: "2026-12-04",
   airsTime: "23:00",
   averageRuntime: 24,
   status: { id: 1, name: "Continuing" },
@@ -31,13 +30,13 @@ const lateNight = {
   id: 500,
   name: "深夜アニメ",
   firstAired: "2026-10-03",
-  nextAired: "2026-11-28",
+  lastAired: "2026-11-28",
   airsTime: "25:30",
   status: { id: 1, name: "Continuing" },
   episodes: [{ aired: "2026-11-28", seasonNumber: 1, number: 9, absoluteNumber: 0 }],
 };
 
-const later = { id: 600, name: "来年", nextAired: "2027-04-02", status: { id: 1, name: "Continuing" } };
+const over = { id: 600, name: "去年", lastAired: "2025-12-20", status: { id: 1, name: "Continuing" } };
 const announced = { id: 700, name: "新作", firstAired: "2027-01-08", status: { id: 2, name: "Upcoming" } };
 
 const from = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
@@ -82,7 +81,7 @@ const theTvdbAnswering = () => {
             ? { data: [frieren] }
             : query.get("page") === null
               ? { data: [frieren, lateNight], next: `${theTvdbApi}/series/filter?page=1` }
-              : { data: [later] };
+              : { data: [over] };
       case "/updates":
         return { data: updates[query.get("type") ?? ""] ?? [] };
       default:
@@ -116,7 +115,7 @@ describe("makeTheTvdb", () => {
       const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(tvdb.layer));
 
       const airing = yield* source.shows({ _tag: "Airing" });
-      expect(airing.map((show) => show.id)).toEqual([id(frieren), id(lateNight), id(later)]);
+      expect(airing.map((show) => show.id)).toEqual([id(frieren), id(lateNight), id(over)]);
       expect(airing[0]).toMatchObject({
         id: "thetvdb:424536",
         title: "葬送のフリーレン",
@@ -141,7 +140,7 @@ describe("makeTheTvdb", () => {
   );
 
   it.effect(
-    "lists the shows whose next episode is in the window",
+    "lists the shows whose last announced episode is not yet in the past",
     Effect.fn(function* () {
       const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(theTvdbAnswering().layer));
       expect(yield* source.airing(from, to)).toEqual([id(frieren), id(lateNight)]);

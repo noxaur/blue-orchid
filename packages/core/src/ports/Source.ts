@@ -28,7 +28,7 @@ export class Source extends Context.Service<
     readonly name: string;
     /** Every show of one catalog slice, with the details a listing gives. */
     readonly shows: (slice: CatalogSlice) => Effect.Effect<ReadonlyArray<Show>, SourceUnavailable>;
-    /** The shows with an episode due between `from` and `to`. */
+    /** The shows that may have an episode due between `from` and `to`. `load` tells. */
     readonly airing: (from: DateTime.Utc, to: DateTime.Utc) => Effect.Effect<ReadonlyArray<ShowId>, SourceUnavailable>;
     /** The shows changed at or after `since`, oldest change first. A show may be listed more than once. */
     readonly changes: (since: DateTime.Utc) => Effect.Effect<ReadonlyArray<ShowChange>, SourceUnavailable>;

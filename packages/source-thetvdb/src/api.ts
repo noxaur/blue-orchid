@@ -20,7 +20,6 @@ export const Series = Schema.Struct({
   name: Schema.String,
   firstAired: optional(Schema.String),
   lastAired: optional(Schema.String),
-  nextAired: optional(Schema.String),
   airsTime: optional(Schema.String),
   averageRuntime: optional(Schema.Number),
   status: optional(Schema.Struct({ name: optional(Schema.String) })),

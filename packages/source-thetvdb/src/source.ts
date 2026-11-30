@@ -67,16 +67,14 @@ export const makeTheTvdb = Effect.fn("TheTvdb.make")(function* (apiKey: Redacted
     }
   });
 
-  const airing = Effect.fn("TheTvdb.airing")(function* (from: DateTime.Utc, to: DateTime.Utc) {
-    // nextAired is a Tokyo date, so widen the window by a day each side and let the exact times decide.
+  const airing = Effect.fn("TheTvdb.airing")(function* (from: DateTime.Utc) {
+    // A list gives no next air date, only the last one, which is the date of the last episode announced.
+    // It is a Tokyo date, so start a day early and let the exact times decide.
     const firstDay = DateTime.formatIso(DateTime.subtract(from, { days: 1 })).slice(0, 10);
-    const lastDay = DateTime.formatIso(DateTime.add(to, { days: 1 })).slice(0, 10);
     const candidates = (yield* Effect.all([findByStatus("Continuing"), findByStatus("Upcoming")])).flat();
     return [
       ...new Set(
-        candidates
-          .filter((series) => (series.nextAired ?? "") >= firstDay && (series.nextAired ?? "") <= lastDay)
-          .map((series) => showIdOf(series.id)),
+        candidates.filter((series) => (series.lastAired ?? "") >= firstDay).map((series) => showIdOf(series.id)),
       ),
     ];
   });
@@ -113,7 +111,7 @@ export const makeTheTvdb = Effect.fn("TheTvdb.make")(function* (apiKey: Redacted
   return Source.of({
     name: "thetvdb",
     shows: (slice) => shows(slice).pipe(Effect.mapError(unavailable)),
-    airing: (from, to) => airing(from, to).pipe(Effect.mapError(unavailable)),
+    airing: (from) => airing(from).pipe(Effect.mapError(unavailable)),
     changes: (since) => changes(since).pipe(Effect.mapError(unavailable)),
     load: (id, from, to) => load(id, from, to).pipe(Effect.mapError(unavailable)),
   });
