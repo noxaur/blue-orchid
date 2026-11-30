@@ -102,10 +102,12 @@ export const makeTheTvdb = Effect.fn("TheTvdb.make")(function* (apiKey: Redacted
     if (seriesId === null) {
       return Option.none();
     }
-    return yield* client.get(`/series/${seriesId}/extended`, Series, { meta: "episodes", short: "true" }).pipe(
-      Effect.map((series) => Option.some({ show: showOf(series), releases: releasesOf(series, from, to) })),
-      Effect.catchIf(isGone, () => Effect.succeed(Option.none())),
-    );
+    return yield* client
+      .get(`/series/${seriesId}/extended`, Series, { meta: "episodes,translations", short: "true" })
+      .pipe(
+        Effect.map((series) => Option.some({ show: showOf(series), releases: releasesOf(series, from, to) })),
+        Effect.catchIf(isGone, () => Effect.succeed(Option.none())),
+      );
   });
 
   return Source.of({

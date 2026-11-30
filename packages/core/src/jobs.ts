@@ -28,7 +28,7 @@ export const jobs = {
     run: syncSchedule(),
   },
   "import-catalog": {
-    description: "Refresh one slice of the catalog's shows from the source",
+    description: "Add the shows of one catalog slice that the catalog lacks",
     run: importCatalog(),
   },
   "deliver-notifications": {

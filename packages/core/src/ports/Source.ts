@@ -26,7 +26,7 @@ export class Source extends Context.Service<
   Source,
   {
     readonly name: string;
-    /** Every show of one catalog slice, with the details a listing gives. */
+    /** Every show of one catalog slice, with the details a listing gives. `load` gives more, such as the English title. */
     readonly shows: (slice: CatalogSlice) => Effect.Effect<ReadonlyArray<Show>, SourceUnavailable>;
     /** The shows that may have an episode due between `from` and `to`. `load` tells. */
     readonly airing: (from: DateTime.Utc, to: DateTime.Utc) => Effect.Effect<ReadonlyArray<ShowId>, SourceUnavailable>;

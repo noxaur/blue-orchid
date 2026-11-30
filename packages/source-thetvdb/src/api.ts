@@ -14,7 +14,7 @@ const Episode = Schema.Struct({
   absoluteNumber: optional(Schema.Number),
 });
 
-/** A series base record, and the extended record's air time and episodes where the request asks for them. */
+/** A series base record, and the extended record's air time, episodes and translations where the request asks. */
 export const Series = Schema.Struct({
   id: Schema.Number,
   name: Schema.String,
@@ -24,6 +24,15 @@ export const Series = Schema.Struct({
   averageRuntime: optional(Schema.Number),
   status: optional(Schema.Struct({ name: optional(Schema.String) })),
   episodes: optional(Schema.Array(Episode)),
+  translations: optional(
+    Schema.Struct({
+      nameTranslations: optional(
+        Schema.Array(
+          Schema.Struct({ language: Schema.String, name: optional(Schema.String), isAlias: optional(Schema.Boolean) }),
+        ),
+      ),
+    }),
+  ),
 });
 export type Series = typeof Series.Type;
 

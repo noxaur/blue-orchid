@@ -127,8 +127,7 @@ export const syncSchedule = Effect.fn("Schedule.sync")(function* () {
     };
   });
   yield* catalog.save({
-    shows: [],
-    showsIfMissing: shows,
+    shows,
     releases: moved.map((row) => row.release),
     updates: moved.map((row) => row.update),
   });

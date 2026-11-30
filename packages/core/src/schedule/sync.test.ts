@@ -64,8 +64,9 @@ describe("syncSchedule then deliverNotifications", () => {
       const sent = yield* memory.sent;
       expect(sent).toHaveLength(1);
       expect(sent[0]?.reply).toMatchObject({ _tag: "ShowUpdate", update: { change: { _tag: "EpisodeRescheduled" } } });
+      // The show keeps its id and follows, and takes the details the source gives now.
       const stored = yield* Catalog.use((catalog) => catalog.show(alias)).pipe(Effect.provide(layer));
-      expect(stored).toEqual(frieren);
+      expect(stored).toMatchObject({ id: frieren.id, title: "葬送のフリーレン", siteIds: [frieren.id, alias] });
     }),
   );
 

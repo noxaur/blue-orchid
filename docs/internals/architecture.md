@@ -12,13 +12,15 @@ runs the matching command from `packages/core/src/chat/commands/`, and renders i
 `packages/discord/src/views/`. Commands never fail: every error becomes a reply. A button or menu in a reply runs a
 core action from `packages/core/src/chat/actions.ts`, and its reply replaces the message the control was on.
 
-**Import, every hour.** `import-catalog` asks the source for one catalog slice and stores its shows. The slice
-comes from the clock, so the runs need no state and a repeated run stores the same shows again.
+**Import, every hour.** `import-catalog` asks the source for one catalog slice and adds the shows the catalog
+lacks. It never changes a stored show: a listing knows less than a loaded show, such as only the Japanese title.
+The slice comes from the clock, so the runs need no state and a repeated run adds nothing.
 
 **Sync, every 30 minutes.** `sync-schedule` never reads the whole source. It asks which shows changed since the
 cursor, keeps the ones the catalog has, and adds this run's part of the rotation: one sixth of the shows with an
 episode due, so every such show is reloaded within three hours whether the source listed a change or not. It loads
-each of these shows once, with its releases for the next five weeks, and records an update for each release that
+each of these shows once, with its releases for the next five weeks, stores the show's details over the old
+ones, and records an update for each release that
 is new or has moved. Each release counts its changes in `revision`, and an update's id is the release key plus the
 revision it made. A release and its update are saved in one D1 batch, so a failed run saves neither and the retry
 finds the same change again. The cursor moves after the save and only forward. A show that fails to load waits

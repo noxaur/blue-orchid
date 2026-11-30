@@ -32,6 +32,6 @@ export const importCatalog = Effect.fn("Catalog.import")(function* () {
     return { slice, shows: 0 };
   }
   const { shows } = yield* keepStoredIds(result.success);
-  yield* catalog.save({ shows, releases: [], updates: [] });
+  yield* catalog.save({ shows: [], showsIfMissing: shows, releases: [], updates: [] });
   return { slice, shows: result.success.length };
 });

@@ -5,7 +5,7 @@ import { TestClock } from "effect/testing";
 
 import { Catalog } from "../ports/Catalog.ts";
 import { fakeSource } from "../testing/source.ts";
-import { frieren } from "../testing/fixtures.ts";
+import { frieren, show as showWith } from "../testing/fixtures.ts";
 import { makeInMemory } from "../testing/InMemory.ts";
 import { importCatalog, sliceFor } from "./importCatalog.ts";
 
@@ -68,6 +68,17 @@ describe("importCatalog", () => {
       expect(show).toEqual(frieren);
     }),
   );
+  it.effect(
+    "never changes a stored show, so a listing's Japanese title never replaces a loaded English one",
+    Effect.fn(function* () {
+      const memory = yield* makeInMemory({ shows: [frieren] });
+      const listed = showWith({ title: "葬送のフリーレン", status: "airing" });
+      const layer = Layer.merge(memory.layer, fakeSource({ shows: () => Effect.succeed([listed]) }));
+      yield* importCatalog().pipe(Effect.provide(layer));
+      expect(yield* Catalog.use((catalog) => catalog.show(frieren.id)).pipe(Effect.provide(layer))).toEqual(frieren);
+    }),
+  );
+
   it.effect(
     "keeps a stored show's id when the source now names it by another site first",
     Effect.fn(function* () {

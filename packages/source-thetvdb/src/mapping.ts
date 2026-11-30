@@ -47,9 +47,13 @@ export const showOf = (series: Series) => {
   const status = statuses.find(([name]) => name === series.status?.name)?.[1] ?? null;
   const startDate = day.test(series.firstAired ?? "") ? (series.firstAired ?? null) : null;
   const endDate = status === "finished" && day.test(series.lastAired ?? "") ? (series.lastAired ?? null) : null;
+  // A series is named in its own language. Only a loaded series brings its translations.
+  const english = series.translations?.nameTranslations?.find(
+    (translation) => translation.language === "eng" && translation.isAlias !== true && (translation.name ?? "") !== "",
+  )?.name;
   return new Show({
     id: showIdOf(series.id),
-    title: series.name,
+    title: english ?? series.name,
     // TheTVDB's licence does not cover its artwork.
     imageUrl: null,
     episodes: null,

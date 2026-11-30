@@ -17,6 +17,13 @@ const frieren = {
   airsTime: "23:00",
   averageRuntime: 24,
   status: { id: 1, name: "Continuing" },
+  translations: {
+    nameTranslations: [
+      { language: "jpn", name: "葬送のフリーレン", isPrimary: true },
+      { language: "eng", name: "Frieren", isAlias: true },
+      { language: "eng", name: "Frieren: Beyond Journey's End" },
+    ],
+  },
   episodes: [
     { aired: "2023-09-29", seasonNumber: 1, number: 1, absoluteNumber: 1 },
     { aired: "2026-11-20", seasonNumber: 2, number: 8, absoluteNumber: 36 },
@@ -38,6 +45,10 @@ const lateNight = {
 
 const over = { id: 600, name: "去年", lastAired: "2025-12-20", status: { id: 1, name: "Continuing" } };
 const announced = { id: 700, name: "新作", firstAired: "2027-01-08", status: { id: 2, name: "Upcoming" } };
+
+/** A list leaves out what only a loaded series has. */
+const listed = (series: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(series).filter(([key]) => !["airsTime", "episodes", "translations"].includes(key)));
 
 const from = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
 const to = DateTime.add(from, { days: 7 });
@@ -74,14 +85,17 @@ const theTvdbAnswering = () => {
             { id: 3, name: "Upcoming" },
           ],
         };
-      case "/series/filter":
-        return query.get("status") === "3"
-          ? { data: [announced] }
-          : query.get("status") !== "1"
-            ? { data: [frieren] }
-            : query.get("page") === null
-              ? { data: [frieren, lateNight], next: `${theTvdbApi}/series/filter?page=1` }
-              : { data: [over] };
+      case "/series/filter": {
+        const page =
+          query.get("status") === "3"
+            ? { data: [announced] }
+            : query.get("status") !== "1"
+              ? { data: [frieren] }
+              : query.get("page") === null
+                ? { data: [frieren, lateNight], next: `${theTvdbApi}/series/filter?page=1` }
+                : { data: [over] };
+        return { ...page, data: page.data.map(listed) };
+      }
       case "/updates":
         return { data: updates[query.get("type") ?? ""] ?? [] };
       default:
@@ -164,7 +178,7 @@ describe("makeTheTvdb", () => {
   );
 
   it.effect(
-    "loads a series with each episode in the window as a raw JP release at the series' Tokyo air time",
+    "loads a series under its English title, with each episode in the window as a raw JP release at Tokyo time",
     Effect.fn(function* () {
       const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(theTvdbAnswering().layer));
       const loaded = yield* Effect.forEach([frieren, lateNight], (series) => source.load(id(series), from, to));
@@ -178,7 +192,10 @@ describe("makeTheTvdb", () => {
         ["thetvdb:424536", 37, "raw", "JP", "2026-11-27T14:00:00.000Z"],
         ["thetvdb:500", 9, "raw", "JP", "2026-11-28T16:30:00.000Z"],
       ]);
-      expect(loaded.flatMap(Option.toArray).map((each) => each.show.id)).toEqual([id(frieren), id(lateNight)]);
+      expect(loaded.flatMap(Option.toArray).map((each) => [each.show.id, each.show.title])).toEqual([
+        [id(frieren), "Frieren: Beyond Journey's End"],
+        [id(lateNight), "深夜アニメ"],
+      ]);
     }),
   );
 
@@ -189,7 +206,7 @@ describe("makeTheTvdb", () => {
       const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(tvdb.layer));
       expect(yield* source.load(ShowId.make("thetvdb:404"), from, to)).toEqual(Option.none());
       expect(yield* source.load(ShowId.make("anilist:1"), from, to)).toEqual(Option.none());
-      expect(tvdb.requests).not.toContain("GET /series/1/extended?meta=episodes&short=true");
+      expect(tvdb.requests).not.toContain("GET /series/1/extended?meta=episodes%2Ctranslations&short=true");
     }),
   );
 
