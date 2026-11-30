@@ -1,11 +1,13 @@
-import { ScheduleSources, syncSchedule } from "@blue-orchid/core";
+import { importCatalog, Source, syncSchedule } from "@blue-orchid/core";
 import { makeInMemory } from "@blue-orchid/core/testing";
+import { ShowId } from "@blue-orchid/domain";
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Effect, Layer, Redacted } from "effect";
+import { DateTime, Effect, Layer, Option, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 
-import { makeTheTvdbCatalog, makeTheTvdbSchedule, theTvdbApi } from "./source.ts";
+import { theTvdbApi } from "./client.ts";
+import { makeTheTvdb } from "./source.ts";
 
 const frieren = {
   id: 424536,
@@ -38,40 +40,65 @@ const lateNight = {
 const later = { id: 600, name: "来年", nextAired: "2027-04-02", status: { id: 1, name: "Continuing" } };
 const announced = { id: 700, name: "新作", firstAired: "2027-01-08", status: { id: 2, name: "Upcoming" } };
 
-/** Answers like TheTVDB, and records each request's path and query. */
+const from = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
+const to = DateTime.add(from, { days: 7 });
+const seconds = (time: DateTime.Utc) => DateTime.toEpochMillis(time) / 1000;
+
+/** Answers like TheTVDB, two continuing series a page, and records each request's path and query. */
 const theTvdbAnswering = () => {
   const requests: Array<string> = [];
   const extended: Record<string, unknown> = { "/series/424536/extended": frieren, "/series/500/extended": lateNight };
+  const updates: Record<string, unknown> = {
+    series: [{ recordId: 500, timeStamp: seconds(from) + 60 }],
+    episodes: [
+      { recordId: 9001, seriesId: 424536, timeStamp: seconds(from) + 90 },
+      { recordId: 9002, seriesId: 424536, timeStamp: seconds(from) + 30 },
+      { recordId: 9003, timeStamp: seconds(from) + 10 },
+    ],
+  };
+  const answer = (path: string, query: URLSearchParams): { readonly data: unknown; readonly next?: string } | null => {
+    switch (path) {
+      case "/login":
+        return { data: { token: "token" } };
+      case "/genres":
+        return {
+          data: [
+            { id: 1, name: "Drama" },
+            { id: 27, name: "Anime" },
+          ],
+        };
+      case "/series/statuses":
+        return {
+          data: [
+            { id: 1, name: "Continuing" },
+            { id: 2, name: "Ended" },
+            { id: 3, name: "Upcoming" },
+          ],
+        };
+      case "/series/filter":
+        return query.get("status") === "3"
+          ? { data: [announced] }
+          : query.get("status") !== "1"
+            ? { data: [frieren] }
+            : query.get("page") === null
+              ? { data: [frieren, lateNight], next: `${theTvdbApi}/series/filter?page=1` }
+              : { data: [later] };
+      case "/updates":
+        return { data: updates[query.get("type") ?? ""] ?? [] };
+      default:
+        return extended[path] === undefined ? null : { data: extended[path] };
+    }
+  };
   const client = HttpClient.make((request, url) =>
     Effect.sync(() => {
       const path = url.pathname.replace(new URL(theTvdbApi).pathname, "");
       requests.push(`${request.method} ${path}${url.search}`);
-      const data =
-        path === "/login"
-          ? { token: "token" }
-          : path === "/genres"
-            ? [
-                { id: 1, name: "Drama" },
-                { id: 27, name: "Anime" },
-              ]
-            : path === "/series/statuses"
-              ? [
-                  { id: 1, name: "Continuing" },
-                  { id: 2, name: "Ended" },
-                  { id: 3, name: "Upcoming" },
-                ]
-              : path === "/series/filter"
-                ? url.searchParams.get("status") === "1"
-                  ? [frieren, lateNight, later]
-                  : url.searchParams.get("status") === "3"
-                    ? [announced]
-                    : [frieren]
-                : extended[path];
+      const found = answer(path, url.searchParams);
       return HttpClientResponse.fromWeb(
         request,
-        data === undefined
+        found === null
           ? new Response("{}", { status: 404 })
-          : new Response(JSON.stringify({ status: "success", data })),
+          : new Response(JSON.stringify({ status: "success", data: found.data, links: { next: found.next ?? null } })),
       );
     }),
   );
@@ -79,51 +106,18 @@ const theTvdbAnswering = () => {
 };
 
 const apiKey = Redacted.make("key");
-const from = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
+const id = (series: { readonly id: number }) => ShowId.make(`thetvdb:${series.id}`);
 
-describe("makeTheTvdbSchedule", () => {
+describe("makeTheTvdb", () => {
   it.effect(
-    "turns each episode in the window into a raw JP release at the series' Tokyo air time",
+    "maps each slice's Japanese anime to shows, page after page",
     Effect.fn(function* () {
       const tvdb = theTvdbAnswering();
-      const source = yield* makeTheTvdbSchedule(apiKey).pipe(Effect.provide(tvdb.layer));
-      const snapshot = yield* source.fetch(from, DateTime.add(from, { days: 7 }));
+      const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(tvdb.layer));
 
-      expect(
-        snapshot.releases.map((r) => [r.showId, r.episode, r.kind, r.region, DateTime.formatIso(r.airsAt)]),
-      ).toEqual([
-        ["thetvdb:424536", 37, "raw", "JP", "2026-11-27T14:00:00.000Z"],
-        ["thetvdb:500", 9, "raw", "JP", "2026-11-28T16:30:00.000Z"],
-      ]);
-      expect(snapshot.shows.map((show) => show.id)).toEqual(["thetvdb:424536", "thetvdb:500"]);
-      expect(tvdb.requests).not.toContain("GET /series/600/extended?meta=episodes&short=true");
-      expect(tvdb.requests).toContain("GET /series/filter?country=jpn&lang=jpn&genre=27&status=1");
-    }),
-  );
-
-  it.effect(
-    "a second sync with the same answers records no new updates",
-    Effect.fn(function* () {
-      yield* TestClock.setTime(DateTime.toEpochMillis(from));
-      const memory = yield* makeInMemory({});
-      const source = yield* makeTheTvdbSchedule(apiKey).pipe(Effect.provide(theTvdbAnswering().layer));
-      const layer = Layer.merge(memory.layer, ScheduleSources.layer([source]));
-
-      expect((yield* syncSchedule().pipe(Effect.provide(layer))).updates).toBe(2);
-      expect((yield* syncSchedule().pipe(Effect.provide(layer))).updates).toBe(0);
-    }),
-  );
-});
-
-describe("makeTheTvdbCatalog", () => {
-  it.effect(
-    "maps each slice's Japanese anime to shows",
-    Effect.fn(function* () {
-      const tvdb = theTvdbAnswering();
-      const catalog = yield* makeTheTvdbCatalog(apiKey).pipe(Effect.provide(tvdb.layer));
-
-      const [show] = yield* catalog.fetch({ _tag: "Airing" });
-      expect(show).toMatchObject({
+      const airing = yield* source.shows({ _tag: "Airing" });
+      expect(airing.map((show) => show.id)).toEqual([id(frieren), id(lateNight), id(later)]);
+      expect(airing[0]).toMatchObject({
         id: "thetvdb:424536",
         title: "葬送のフリーレン",
         imageUrl: null,
@@ -136,12 +130,99 @@ describe("makeTheTvdbCatalog", () => {
         episodeMinutes: 24,
         siteIds: ["thetvdb:424536"],
       });
-      expect((yield* catalog.fetch({ _tag: "Upcoming" })).map((s) => [s.id, s.status])).toEqual([
+      expect((yield* source.shows({ _tag: "Upcoming" })).map((s) => [s.id, s.status])).toEqual([
         ["thetvdb:700", "upcoming"],
       ]);
-      expect(yield* catalog.fetch({ _tag: "Year", year: 2023 })).toHaveLength(1);
-      expect(yield* catalog.fetch({ _tag: "Undated" })).toEqual([]);
+      expect(yield* source.shows({ _tag: "Year", year: 2023 })).toHaveLength(1);
+      expect(yield* source.shows({ _tag: "Undated" })).toEqual([]);
+      expect(tvdb.requests).toContain("GET /series/filter?country=jpn&lang=jpn&genre=27&status=1&page=1");
       expect(tvdb.requests).toContain("GET /series/filter?country=jpn&lang=jpn&genre=27&year=2023");
+    }),
+  );
+
+  it.effect(
+    "lists the shows whose next episode is in the window",
+    Effect.fn(function* () {
+      const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(theTvdbAnswering().layer));
+      expect(yield* source.airing(from, to)).toEqual([id(frieren), id(lateNight)]);
+    }),
+  );
+
+  it.effect(
+    "lists the series changed since a time, by their own records and their episodes', oldest first",
+    Effect.fn(function* () {
+      const tvdb = theTvdbAnswering();
+      const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(tvdb.layer));
+      const changes = yield* source.changes(from);
+
+      expect(changes.map((change) => [change.id, DateTime.formatIso(change.changedAt)])).toEqual([
+        ["thetvdb:424536", "2026-11-26T00:00:30.000Z"],
+        ["thetvdb:500", "2026-11-26T00:01:00.000Z"],
+        ["thetvdb:424536", "2026-11-26T00:01:30.000Z"],
+      ]);
+      expect(tvdb.requests).toContain(`GET /updates?since=${seconds(from)}&type=episodes`);
+    }),
+  );
+
+  it.effect(
+    "loads a series with each episode in the window as a raw JP release at the series' Tokyo air time",
+    Effect.fn(function* () {
+      const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(theTvdbAnswering().layer));
+      const loaded = yield* Effect.forEach([frieren, lateNight], (series) => source.load(id(series), from, to));
+
+      expect(
+        loaded
+          .flatMap(Option.toArray)
+          .flatMap((each) => each.releases)
+          .map((r) => [r.showId, r.episode, r.kind, r.region, DateTime.formatIso(r.airsAt)]),
+      ).toEqual([
+        ["thetvdb:424536", 37, "raw", "JP", "2026-11-27T14:00:00.000Z"],
+        ["thetvdb:500", 9, "raw", "JP", "2026-11-28T16:30:00.000Z"],
+      ]);
+      expect(loaded.flatMap(Option.toArray).map((each) => each.show.id)).toEqual([id(frieren), id(lateNight)]);
+    }),
+  );
+
+  it.effect(
+    "loads nothing for a series TheTVDB no longer has, or for another site's id",
+    Effect.fn(function* () {
+      const tvdb = theTvdbAnswering();
+      const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(tvdb.layer));
+      expect(yield* source.load(ShowId.make("thetvdb:404"), from, to)).toEqual(Option.none());
+      expect(yield* source.load(ShowId.make("anilist:1"), from, to)).toEqual(Option.none());
+      expect(tvdb.requests).not.toContain("GET /series/1/extended?meta=episodes&short=true");
+    }),
+  );
+
+  it.effect(
+    "signs in and looks up the genre once, however many requests follow",
+    Effect.fn(function* () {
+      const tvdb = theTvdbAnswering();
+      const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(tvdb.layer));
+      yield* source.airing(from, to);
+      yield* source.shows({ _tag: "Upcoming" });
+      yield* source.load(id(frieren), from, to);
+      expect(tvdb.requests.filter((request) => request === "POST /login")).toHaveLength(1);
+      expect(tvdb.requests.filter((request) => request === "GET /genres")).toHaveLength(1);
+    }),
+  );
+
+  it.effect(
+    "syncs the changed series the catalog has, and another sync records no new updates",
+    Effect.fn(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(from));
+      const memory = yield* makeInMemory({});
+      const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(theTvdbAnswering().layer));
+      const layer = Layer.merge(memory.layer, Layer.succeed(Source, source));
+      const sync = syncSchedule().pipe(Effect.provide(layer));
+      yield* importCatalog().pipe(Effect.provide(layer));
+
+      // The first run starts the cursor and takes its turn of the rotation. The next reads the changes since.
+      const first = yield* sync;
+      const second = yield* sync;
+      expect(second).toMatchObject({ changed: 2, notLoaded: 0 });
+      expect(first.updates + second.updates).toBe(2);
+      expect(yield* sync).toMatchObject({ changed: 2, notLoaded: 0, updates: 0 });
     }),
   );
 });

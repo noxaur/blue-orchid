@@ -15,6 +15,13 @@
       "when": 1795443942439,
       "tag": "20261123142542_peaceful_masque",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796032939007,
+      "tag": "20261130100219_majestic_carnage",
+      "breakpoints": true
     }
   ]
 }

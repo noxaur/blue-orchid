@@ -4,13 +4,13 @@ import type { Effect } from "effect";
 import { importCatalog } from "./catalog/importCatalog.ts";
 import { deliverNotifications } from "./notifications/deliver.ts";
 import type { Catalog } from "./ports/Catalog.ts";
-import type { CatalogSource } from "./ports/CatalogSource.ts";
+import type { Cursors } from "./ports/Cursors.ts";
 import type { Messengers } from "./ports/Messengers.ts";
-import type { ScheduleSources } from "./ports/ScheduleSources.ts";
+import type { Source } from "./ports/Source.ts";
 import type { Subscriptions } from "./ports/Subscriptions.ts";
 import { syncSchedule } from "./schedule/sync.ts";
 
-export type JobServices = Catalog | CatalogSource | Subscriptions | ScheduleSources | Messengers;
+export type JobServices = Catalog | Cursors | Source | Subscriptions | Messengers;
 
 /** A job must be safe to run twice or to overlap with itself: cron runs can repeat and can be late. */
 export interface Job {
@@ -24,11 +24,11 @@ export interface Job {
  */
 export const jobs = {
   "sync-schedule": {
-    description: "Pull every schedule source and record updates for new or moved releases",
+    description: "Load the shows the source changed or has due, and record updates for new or moved releases",
     run: syncSchedule(),
   },
   "import-catalog": {
-    description: "Refresh one slice of the catalog's shows from the catalog source",
+    description: "Refresh one slice of the catalog's shows from the source",
     run: importCatalog(),
   },
   "deliver-notifications": {

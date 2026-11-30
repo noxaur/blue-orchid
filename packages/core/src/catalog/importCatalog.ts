@@ -1,8 +1,8 @@
 import { DateTime, Effect, Result } from "effect";
 
 import { Catalog } from "../ports/Catalog.ts";
-import type { CatalogSlice } from "../ports/CatalogSource.ts";
-import { CatalogSource } from "../ports/CatalogSource.ts";
+import type { CatalogSlice } from "../ports/Source.ts";
+import { Source } from "../ports/Source.ts";
 import { keepStoredIds } from "./storedIds.ts";
 
 const firstYear = 1917;
@@ -23,12 +23,12 @@ export const sliceFor = (now: DateTime.Utc): CatalogSlice => {
 };
 
 export const importCatalog = Effect.fn("Catalog.import")(function* () {
-  const source = yield* CatalogSource;
+  const source = yield* Source;
   const catalog = yield* Catalog;
   const slice = sliceFor(yield* DateTime.now);
-  const result = yield* Effect.result(source.fetch(slice));
+  const result = yield* Effect.result(source.shows(slice));
   if (Result.isFailure(result)) {
-    yield* Effect.logWarning("Catalog source failed", result.failure);
+    yield* Effect.logWarning("Source failed", result.failure);
     return { slice, shows: 0 };
   }
   const { shows } = yield* keepStoredIds(result.success);

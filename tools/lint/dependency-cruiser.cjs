@@ -42,7 +42,7 @@ const packages = {
     workspace: ["core", "domain"],
     npm: ["effect"],
     node: false,
-    hint: "source-thetvdb implements core's CatalogSource and ScheduleSource for TheTVDB. Import and sync logic belong in core.",
+    hint: "source-thetvdb implements core's Source for TheTVDB. Import and sync logic belong in core.",
   },
   web: {
     dir: "packages/web",

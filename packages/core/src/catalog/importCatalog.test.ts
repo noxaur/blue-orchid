@@ -4,7 +4,7 @@ import { DateTime, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
 import { Catalog } from "../ports/Catalog.ts";
-import { fakeCatalogSource } from "../testing/catalogSource.ts";
+import { fakeSource } from "../testing/source.ts";
 import { frieren } from "../testing/fixtures.ts";
 import { makeInMemory } from "../testing/InMemory.ts";
 import { importCatalog, sliceFor } from "./importCatalog.ts";
@@ -44,10 +44,7 @@ describe("importCatalog", () => {
     Effect.fn(function* () {
       yield* TestClock.setTime(DateTime.toEpochMillis(at("2026-11-23T00:00:00Z")));
       const memory = yield* makeInMemory({});
-      const layer = Layer.merge(
-        memory.layer,
-        fakeCatalogSource(() => Effect.succeed([frieren])),
-      );
+      const layer = Layer.merge(memory.layer, fakeSource({ shows: () => Effect.succeed([frieren]) }));
       const read = Catalog.use((catalog) => catalog.searchShows("", 100)).pipe(Effect.provide(layer));
 
       expect((yield* importCatalog().pipe(Effect.provide(layer))).shows).toBe(1);
@@ -64,7 +61,7 @@ describe("importCatalog", () => {
       const memory = yield* makeInMemory({ shows: [frieren] });
       const layer = Layer.merge(
         memory.layer,
-        fakeCatalogSource(() => Effect.fail(new SourceUnavailable({ source: "fake", cause: "down" }))),
+        fakeSource({ shows: () => Effect.fail(new SourceUnavailable({ source: "fake", cause: "down" })) }),
       );
       expect((yield* importCatalog().pipe(Effect.provide(layer))).shows).toBe(0);
       const show = yield* Catalog.use((catalog) => catalog.show(frieren.id)).pipe(Effect.provide(layer));
@@ -91,10 +88,7 @@ describe("importCatalog", () => {
         episodeMinutes: null,
         siteIds: [syoboi, ...frieren.siteIds],
       });
-      const layer = Layer.merge(
-        memory.layer,
-        fakeCatalogSource(() => Effect.succeed([renamed])),
-      );
+      const layer = Layer.merge(memory.layer, fakeSource({ shows: () => Effect.succeed([renamed]) }));
       yield* importCatalog().pipe(Effect.provide(layer));
       const found = yield* Catalog.use((catalog) =>
         Effect.all([catalog.show(syoboi), catalog.searchShows("", 100)]),

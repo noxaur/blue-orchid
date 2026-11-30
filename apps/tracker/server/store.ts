@@ -1,4 +1,4 @@
-import { Catalog, claimLease, maxAttempts, Subscriptions } from "@blue-orchid/core";
+import { Catalog, claimLease, Cursors, maxAttempts, Subscriptions } from "@blue-orchid/core";
 import type { ChatIdentity } from "@blue-orchid/domain";
 import {
   ChangeJson,
@@ -11,10 +11,10 @@ import {
   StoreFailed,
   Update,
 } from "@blue-orchid/domain";
-import { DateTime, Duration, Effect, Layer, Schema } from "effect";
+import { DateTime, Duration, Effect, Layer, Option, Schema } from "effect";
 import { and, asc, db as appDb, eq, gte, inArray, isNull, lt, lte, or, sql } from "void/db";
 
-import { deliveries, follows, releases, showSiteIds, shows, updates } from "../db/schema.ts";
+import { deliveries, follows, releases, showSiteIds, shows, sourceCursors, updates } from "../db/schema.ts";
 
 /** D1 binds at most 100 values per statement, so writes and IN lists go in chunks. */
 const maxBoundValues = 100;
@@ -430,9 +430,34 @@ const makeSubscriptions = (db: Db) =>
       ).pipe(Effect.asVoid),
   });
 
-/** Catalog and Subscriptions on a D1 database. Tests pass a local one. */
+const makeCursors = (db: Db) =>
+  Cursors.of({
+    get: (source) =>
+      query("cursor", () => db.select().from(sourceCursors).where(eq(sourceCursors.source, source))).pipe(
+        Effect.map(([row]) =>
+          Option.fromUndefinedOr(row).pipe(Option.map((found) => DateTime.makeUnsafe(found.position))),
+        ),
+      ),
+    advance: (source, to) =>
+      query("advance cursor", () =>
+        db
+          .insert(sourceCursors)
+          .values({ source, position: DateTime.toEpochMillis(to) })
+          .onConflictDoUpdate({
+            target: sourceCursors.source,
+            set: { position: sql`excluded.position` },
+            setWhere: sql`${sourceCursors.position} < excluded.position`,
+          }),
+      ).pipe(Effect.asVoid),
+  });
+
+/** Catalog, Cursors and Subscriptions on a D1 database. Tests pass a local one. */
 export const makeStore = (db: Db) =>
-  Layer.mergeAll(Layer.succeed(Catalog, makeCatalog(db)), Layer.succeed(Subscriptions, makeSubscriptions(db)));
+  Layer.mergeAll(
+    Layer.succeed(Catalog, makeCatalog(db)),
+    Layer.succeed(Cursors, makeCursors(db)),
+    Layer.succeed(Subscriptions, makeSubscriptions(db)),
+  );
 
 /** The store on the app's D1 database, through Void's Drizzle client. */
 export const StoreLive = makeStore(appDb);

@@ -1,7 +1,7 @@
 # Architecture
 
 One Void app on Cloudflare Workers serves everything: the website's files, the API and the bot, and it runs the
-cron jobs. Every surface reads from our own D1 database. None of them calls a schedule source while serving.
+cron jobs. Every surface reads from our own D1 database. None of them calls the source while serving.
 
 **A website visit.** The browser loads the single-page app. A route loader sends a GraphQL operation from
 `packages/graphql/src/operations.ts` to `/api/graphql`. The resolver runs a core use case through the app's
@@ -12,10 +12,17 @@ runs the matching command from `packages/core/src/chat/commands/`, and renders i
 `packages/discord/src/views/`. Commands never fail: every error becomes a reply. A button or menu in a reply runs a
 core action from `packages/core/src/chat/actions.ts`, and its reply replaces the message the control was on.
 
-**Sync, every 30 minutes.** `sync-schedule` asks each schedule source for the next five weeks and records an
-update for each release that is new or has moved. Each release counts its changes in `revision`, and an update's
-id is the release key plus the revision it made. A release and its update are saved in one D1 batch, so a failed
-run saves neither and the retry finds the same change again.
+**Import, every hour.** `import-catalog` asks the source for one catalog slice and stores its shows. The slice
+comes from the clock, so the runs need no state and a repeated run stores the same shows again.
+
+**Sync, every 30 minutes.** `sync-schedule` never reads the whole source. It asks which shows changed since the
+cursor, keeps the ones the catalog has, and adds this run's part of the rotation: one sixth of the shows with an
+episode due, so every such show is reloaded within three hours whether the source listed a change or not. It loads
+each of these shows once, with its releases for the next five weeks, and records an update for each release that
+is new or has moved. Each release counts its changes in `revision`, and an update's id is the release key plus the
+revision it made. A release and its update are saved in one D1 batch, so a failed run saves neither and the retry
+finds the same change again. The cursor moves after the save and only forward. A show that fails to load waits
+for its turn of the rotation and never holds the cursor back.
 
 **Delivery, every 5 minutes.** `deliver-notifications` claims up to 100 unsent deliveries with a conditional
 upsert, so overlapping runs never send the same one, then sends each as a DM. A send that fails for now is retried
