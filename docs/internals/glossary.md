@@ -24,3 +24,4 @@
   own view.
 - **Action**: what a button or menu in a reply does, such as `unfollow`, run with the show ids the control carries.
 - **Job**: work that runs on a cron schedule.
+- **Feature map**: `docs/features.md`, every feature from the user's side, with where it lives and how to check it.

@@ -30,6 +30,8 @@ We can't compromise on these.
   exception: they run late, repeat and overlap by design, so their races are real.
 - If a short request has two possible meanings, ask one question before you start.
 - Call a bug fixed only when a test, log or recording shows it.
+- Before you call a feature change done, run the feature as `docs/features.md` says and look at the result. Name
+  features with that file's words.
 - Ask the user before adding a package, an npm dependency or a cloud resource, and before changing a rule in
   `vite.config.ts`, `tools/lint/dependency-cruiser.cjs` or `tools/lint/orchid.ts`. A rule that seems wrong is a question,
   not an edit.
@@ -87,6 +89,8 @@ Void's docs for the installed version are in `apps/tracker/node_modules/void/doc
   and the Claude Code Stop hook runs it whenever the worktree is dirty, so a red gate keeps you working.
 - A rule is a check whose failure message says what to do instead. Put what an agent needs to know in that
   message, not in a doc.
+- When you correct the same mistake a second time, make it impossible: change the API so it can't be written, or
+  propose a rule. Then remove the copies already in the repo, because agents copy what they see.
 - Test the real implementation instead of copying its logic into the test or mocking it. For ports, use the
   fakes in `packages/core/src/testing`; they are the only stand-ins, and only tests may import them.
 - A job is done when a test runs it twice and the second run changes nothing.

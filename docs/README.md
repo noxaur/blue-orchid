@@ -1,5 +1,7 @@
 # Docs
 
+- [Features](features.md): what a person can do, in their words, and how to see each feature work.
+
 ## Operations
 
 Running the live app: what to do, and what each command touches.
