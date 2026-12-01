@@ -1,6 +1,9 @@
 # Glossary
 
-- **Show**: one anime series or film, as one entry in the catalog. A new season is a new show.
+- **Show**: one anime series or film, as one entry in the catalog. A new season the source lists under the same
+  series stays the same show.
+- **Sequel number**: the number of a show's latest season, as the source numbers them: 1 before any sequel. Not to
+  be confused with Season.
 - **Site id**: a show's id on another site, written `site:id`, such as `anilist:154587`. A show's own id is one of
   its site ids.
 - **Format**: what a show is: `tv`, `movie`, `ova`, `ona` or `special`.
@@ -16,7 +19,8 @@
   that started in one year, or the shows with no start date.
 - **Cursor**: how far into the source's changes the sync job has read.
 - **Rotation**: the sync runs that together reload every show with an episode due, one part each run.
-- **Update**: a change to the schedule that the sync job saw: an episode scheduled or rescheduled.
+- **Update**: a change to a show that the sync job saw: an episode scheduled or rescheduled, or a sequel announced
+  (a higher sequel number).
 - **Follow**: a chat identity asking for DMs about one show.
 - **Chat identity**: a person on one chat platform, written `platform:userId`.
 - **Delivery**: one update sent to one follower.

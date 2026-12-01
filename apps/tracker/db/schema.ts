@@ -13,6 +13,7 @@ export const shows = sqliteTable("shows", {
   startDate: text("start_date"),
   endDate: text("end_date"),
   episodeMinutes: integer("episode_minutes"),
+  sequelNumber: integer("sequel_number"),
 });
 
 /** Every site id of a show, its own id included. A site id belongs to one show. */
@@ -47,7 +48,7 @@ export const releases = sqliteTable(
   ],
 );
 
-/** `change` is the domain Change encoded as JSON by its Schema. */
+/** `change` is the domain Change encoded as JSON by its Schema. A sequel's update has no release. */
 export const updates = sqliteTable(
   "updates",
   {

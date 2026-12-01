@@ -24,6 +24,14 @@ const frieren = {
       { language: "eng", name: "Frieren: Beyond Journey's End" },
     ],
   },
+  // Season 3 is announced and has no episodes yet. The DVD order numbers its seasons another way.
+  seasons: [
+    { number: 0, type: { type: "official" } },
+    { number: 1, type: { type: "official" } },
+    { number: 2, type: { type: "official" } },
+    { number: 3, type: { type: "official" } },
+    { number: 4, type: { type: "dvd" } },
+  ],
   episodes: [
     { aired: "2023-09-29", seasonNumber: 1, number: 1, absoluteNumber: 1 },
     { aired: "2026-11-20", seasonNumber: 2, number: 8, absoluteNumber: 36 },
@@ -48,7 +56,9 @@ const announced = { id: 700, name: "新作", firstAired: "2027-01-08", status: {
 
 /** A list leaves out what only a loaded series has. */
 const listed = (series: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(series).filter(([key]) => !["airsTime", "episodes", "translations"].includes(key)));
+  Object.fromEntries(
+    Object.entries(series).filter(([key]) => !["airsTime", "seasons", "episodes", "translations"].includes(key)),
+  );
 
 const from = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
 const to = DateTime.add(from, { days: 7 });
@@ -141,6 +151,7 @@ describe("makeTheTvdb", () => {
         startDate: "2023-09-29",
         endDate: null,
         episodeMinutes: 24,
+        sequelNumber: null,
         siteIds: ["thetvdb:424536"],
       });
       expect((yield* source.shows({ _tag: "Upcoming" })).map((s) => [s.id, s.status])).toEqual([
@@ -178,7 +189,7 @@ describe("makeTheTvdb", () => {
   );
 
   it.effect(
-    "loads a series under its English title, with each episode in the window as a raw JP release at Tokyo time",
+    "loads a series under its English title and latest aired-order season, with each episode in the window as a raw JP release at Tokyo time",
     Effect.fn(function* () {
       const source = yield* makeTheTvdb(apiKey).pipe(Effect.provide(theTvdbAnswering().layer));
       const loaded = yield* Effect.forEach([frieren, lateNight], (series) => source.load(id(series), from, to));
@@ -192,9 +203,11 @@ describe("makeTheTvdb", () => {
         ["thetvdb:424536", 37, "raw", "JP", "2026-11-27T14:00:00.000Z"],
         ["thetvdb:500", 9, "raw", "JP", "2026-11-28T16:30:00.000Z"],
       ]);
-      expect(loaded.flatMap(Option.toArray).map((each) => [each.show.id, each.show.title])).toEqual([
-        [id(frieren), "Frieren: Beyond Journey's End"],
-        [id(lateNight), "深夜アニメ"],
+      expect(
+        loaded.flatMap(Option.toArray).map((each) => [each.show.id, each.show.title, each.show.sequelNumber]),
+      ).toEqual([
+        [id(frieren), "Frieren: Beyond Journey's End", 3],
+        [id(lateNight), "深夜アニメ", 1],
       ]);
     }),
   );

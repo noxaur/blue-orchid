@@ -50,6 +50,16 @@ const moved: Reply = {
   }),
 };
 
+const sequel: Reply = {
+  _tag: "ShowUpdate",
+  show: longShow(2),
+  update: new Update({
+    id: UpdateId.make("u2"),
+    detectedAt: at,
+    change: { _tag: "SequelAnnounced", showId: longShow(2).id, sequelNumber: 2 },
+  }),
+};
+
 const biggest: ReadonlyArray<Reply> = [
   { _tag: "Schedule", scope: "following", releases },
   { _tag: "Schedule", scope: "all", releases },
@@ -58,6 +68,7 @@ const biggest: ReadonlyArray<Reply> = [
   { _tag: "Followed", show: longShow(1), next: release() },
   { _tag: "Unfollowed", show: longShow(1), wasFollowing: true },
   moved,
+  sequel,
   { _tag: "NoMatch", query: "x".repeat(500) },
 ];
 
@@ -75,6 +86,10 @@ describe("renderReply", () => {
     const [container] = renderReply(moved);
     const texts = JSON.stringify(container);
     expect(texts).toContain("~~<t:1767970800:F>~~");
+  });
+
+  it("names the announced season of a sequel", () => {
+    expect(JSON.stringify(renderReply(sequel))).toContain("Season 2 was announced.");
   });
 
   it("tells apart two shows that share a title and details by their site id", () => {

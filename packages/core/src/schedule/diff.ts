@@ -10,9 +10,9 @@ export const diffReleases = (
   stored: ReadonlyArray<Release>,
   incoming: ReadonlyArray<Release>,
   now: DateTime.Utc,
-): ReadonlyArray<Change> => {
+): ReadonlyArray<Extract<Change, { readonly release: Release }>> => {
   const before = new Map(stored.map((release) => [releaseKey(release), release]));
-  return incoming.flatMap((release): ReadonlyArray<Change> => {
+  return incoming.flatMap((release): ReadonlyArray<Extract<Change, { readonly release: Release }>> => {
     const previous = before.get(releaseKey(release));
     if (previous === undefined) {
       return [{ _tag: "EpisodeScheduled", release }];

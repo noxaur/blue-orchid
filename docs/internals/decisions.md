@@ -1,7 +1,10 @@
 # Decisions
 
-**Updates are schedule changes.** For v1, an update is a newly scheduled or moved episode, which the sync job can
-detect by diffing. News and sequel announcements would need another source and are left for later.
+**Updates are schedule changes and sequels.** An update is a newly scheduled or moved episode, or a new season,
+which the sync job can detect by diffing what the source gives with what we stored. A sequel's update id names the
+show and its sequel number, so overlapping runs that both see it store it once. Only seasons the source adds to a
+series count: movies, spin-offs and sequels the source lists as a separate series need links between shows that we
+do not have, and news needs another source.
 
 **Follows belong to chat identities.** A follow is keyed by platform and user id, such as `discord:123`, so the
 bot works without a website account. Linking a website account to a chat identity is later work.

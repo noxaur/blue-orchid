@@ -35,6 +35,7 @@ const showRow = (show: Show) => ({
   startDate: show.startDate,
   endDate: show.endDate,
   episodeMinutes: show.episodeMinutes,
+  sequelNumber: show.sequelNumber,
 });
 
 const insertBatches = <A extends object>(rows: ReadonlyArray<A>) => {
@@ -100,6 +101,15 @@ const makeCatalog = (db: Db) =>
       }
       return yield* toShow(row);
     }),
+    showsById: (ids) =>
+      Effect.forEach(chunks(ids, maxBoundValues), (batch) =>
+        query("showsById", () =>
+          db
+            .select({ show: shows, siteIds: siteIdsOfShow })
+            .from(shows)
+            .where(inArray(shows.id, [...batch])),
+        ),
+      ).pipe(Effect.flatMap((batches) => Effect.forEach(batches.flat(), toShow))),
     showReleases: (id) =>
       query("showReleases", () =>
         db.select().from(releases).where(eq(releases.showId, id)).orderBy(asc(releases.airsAt)).limit(1000),
@@ -178,10 +188,10 @@ const makeCatalog = (db: Db) =>
           Effect.mapError((cause) => new StoreFailed({ operation: "encode update", cause })),
           Effect.map((change) => ({
             id: update.id,
-            showId: update.change.release.showId,
+            showId: update.showId,
             detectedAt: DateTime.toEpochMillis(update.detectedAt),
             change,
-            release: update.change.release,
+            release: update.change._tag === "SequelAnnounced" ? null : update.change.release,
           })),
         ),
       );
@@ -206,6 +216,7 @@ const makeCatalog = (db: Db) =>
                 startDate: sql`excluded.start_date`,
                 endDate: sql`excluded.end_date`,
                 episodeMinutes: sql`excluded.episode_minutes`,
+                sequelNumber: sql`excluded.sequel_number`,
               },
             }),
         ),
@@ -260,27 +271,33 @@ const makeCatalog = (db: Db) =>
         ),
         // An update is stored only when its release now holds that revision and time, so a run whose release write
         // lost to another run leaves no update behind. The next sync sees the stored time and records any move.
-        ...updateRows.map((row) =>
-          db
-            .insert(updates)
-            .select(
-              db
-                .select({
-                  id: sql<string>`${row.id}`.as("id"),
-                  showId: sql<string>`${row.showId}`.as("show_id"),
-                  detectedAt: sql<number>`${row.detectedAt}`.as("detected_at"),
-                  change: sql<string>`${row.change}`.as("change"),
-                })
-                .from(releases)
-                .where(
-                  and(
-                    eq(releases.key, releaseKey(row.release)),
-                    eq(releases.revision, revisions.get(releaseKey(row.release)) ?? -1),
-                    eq(releases.airsAt, DateTime.toEpochMillis(row.release.airsAt)),
-                  ),
-                ),
-            )
-            .onConflictDoNothing(),
+        // A sequel has no release: its id names the sequel, so a second run's copy is dropped.
+        ...updateRows.map(({ release, ...row }) =>
+          release === null
+            ? db
+                .insert(updates)
+                .values({ id: row.id, showId: row.showId, detectedAt: row.detectedAt, change: row.change })
+                .onConflictDoNothing()
+            : db
+                .insert(updates)
+                .select(
+                  db
+                    .select({
+                      id: sql<string>`${row.id}`.as("id"),
+                      showId: sql<string>`${row.showId}`.as("show_id"),
+                      detectedAt: sql<number>`${row.detectedAt}`.as("detected_at"),
+                      change: sql<string>`${row.change}`.as("change"),
+                    })
+                    .from(releases)
+                    .where(
+                      and(
+                        eq(releases.key, releaseKey(release)),
+                        eq(releases.revision, revisions.get(releaseKey(release)) ?? -1),
+                        eq(releases.airsAt, DateTime.toEpochMillis(release.airsAt)),
+                      ),
+                    ),
+                )
+                .onConflictDoNothing(),
         ),
       ];
       const [first, ...rest] = statements;

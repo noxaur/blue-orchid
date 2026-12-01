@@ -13,6 +13,7 @@ const frierenFields = {
   startDate: "2023-09-29",
   endDate: "2024-03-22",
   episodeMinutes: 24,
+  sequelNumber: 1,
   siteIds: [ShowId.make("anilist:154587"), ShowId.make("myanimelist:52991")],
 } satisfies ConstructorParameters<typeof Show>[0];
 

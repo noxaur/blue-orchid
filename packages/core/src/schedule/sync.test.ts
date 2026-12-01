@@ -324,3 +324,67 @@ describe("syncSchedule's rotation", () => {
     }),
   );
 });
+
+describe("syncSchedule's sequels", () => {
+  /** A source that lists Frieren as changed on every read, with the sequel number the test sets between runs. */
+  const sequelSource = Effect.fn("sequelSource")(function* (sequelNumber: number) {
+    const current = yield* Ref.make(sequelNumber);
+    const layer = fakeSource({
+      changes: (since) => Effect.succeed([{ id: frieren.id, changedAt: since }]),
+      load: () =>
+        Ref.get(current).pipe(
+          Effect.map((number) => Option.some({ show: show({ sequelNumber: number }), releases: [release()] })),
+        ),
+    });
+    return { layer, announce: (number: number) => Ref.set(current, number) };
+  });
+
+  it.effect(
+    "tells a follower once when a followed show gains a season, through repeated runs and an older snapshot",
+    Effect.fn(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(monday));
+      const memory = yield* makeInMemory({ shows: [frieren], releases: [release()] });
+      const source = yield* sequelSource(1);
+      const layer = Layer.merge(memory.layer, source.layer);
+      const sync = syncSchedule().pipe(Effect.provide(layer));
+      const deliver = deliverNotifications().pipe(Effect.provide(layer));
+
+      yield* Subscriptions.use((subscriptions) => subscriptions.follow(reader, frieren.id)).pipe(Effect.provide(layer));
+      yield* sync;
+      expect((yield* sync).updates).toBe(0);
+      yield* source.announce(2);
+      expect((yield* sync).updates).toBe(1);
+      yield* deliver;
+      expect((yield* sync).updates).toBe(0);
+      // An overlapping run that loaded the show before the announcement saves last, so the next run sees season 2
+      // again. Its update has the same id, so nobody hears of it twice.
+      yield* Catalog.use((catalog) => catalog.save({ shows: [frieren], releases: [], updates: [] })).pipe(
+        Effect.provide(layer),
+      );
+      yield* sync;
+      yield* deliver;
+
+      expect((yield* memory.updates).map((update) => update.id)).toEqual([`${frieren.id}:sequel:2`]);
+      const sent = yield* memory.sent;
+      expect(sent).toHaveLength(1);
+      expect(sent[0]?.reply).toMatchObject({
+        _tag: "ShowUpdate",
+        update: { change: { _tag: "SequelAnnounced", showId: frieren.id, sequelNumber: 2 } },
+      });
+    }),
+  );
+
+  it.effect(
+    "only learns the season of a show stored without one, so a first load announces nothing",
+    Effect.fn(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(monday));
+      const memory = yield* makeInMemory({ shows: [show({ sequelNumber: null })], releases: [release()] });
+      const source = yield* sequelSource(3);
+      const sync = syncSchedule().pipe(Effect.provide(Layer.merge(memory.layer, source.layer)));
+      yield* sync;
+      expect((yield* sync).updates).toBe(0);
+      expect((yield* sync).updates).toBe(0);
+      expect(yield* memory.updates).toEqual([]);
+    }),
+  );
+});

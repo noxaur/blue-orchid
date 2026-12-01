@@ -26,6 +26,8 @@ export class Show extends Schema.Class<Show>("Show")(
     startDate: Schema.NullOr(PartialDate),
     endDate: Schema.NullOr(PartialDate),
     episodeMinutes: Schema.NullOr(Schema.Int),
+    /** The number of the show's latest season as the source numbers them, 1 before any sequel. Null when unknown. */
+    sequelNumber: Schema.NullOr(Schema.Int),
     siteIds: Schema.Array(ShowId),
   }).check(
     Schema.makeFilter((show) => show.siteIds.includes(show.id) || "A show's own id must be one of its site ids."),

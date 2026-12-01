@@ -33,6 +33,7 @@ export const keepStoredIds = Effect.fn("Catalog.keepStoredIds")(function* (shows
             startDate: show.startDate,
             endDate: show.endDate,
             episodeMinutes: show.episodeMinutes,
+            sequelNumber: show.sequelNumber,
             siteIds: [id, ...show.siteIds.filter((siteId) => siteId !== id)],
           });
     }),

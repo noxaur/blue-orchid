@@ -49,7 +49,7 @@ const firstBy = <A>(items: ReadonlyArray<A>, key: (item: A) => string): Readonly
 
 /**
  * Loads the shows the source changed since the cursor, and this run's part of the shows with an episode due, and
- * records an update for each release that is new or moved. The cursor moves only after the save, so a failed run
+ * records an update for each release that is new or moved and for each sequel. The cursor moves only after the save, so a failed run
  * reads the same changes again.
  */
 export const syncSchedule = Effect.fn("Schedule.sync")(function* () {
@@ -126,10 +126,25 @@ export const syncSchedule = Effect.fn("Schedule.sync")(function* () {
       update: new Update({ id: UpdateId.make(`${key}:r${revision}`), detectedAt: now, change }),
     };
   });
+  // A show's first load only learns its sequel number. Later loads announce a higher one, once: the update id names
+  // the sequel, so an overlapping run or a retry stores the same update again, which the catalog drops.
+  const before = new Map((yield* catalog.showsById(shows.map((show) => show.id))).map((show) => [show.id, show]));
+  const sequels = shows.flatMap((show) => {
+    const previous = before.get(show.id)?.sequelNumber ?? null;
+    return previous === null || show.sequelNumber === null || show.sequelNumber <= previous
+      ? []
+      : [
+          new Update({
+            id: UpdateId.make(`${show.id}:sequel:${show.sequelNumber}`),
+            detectedAt: now,
+            change: { _tag: "SequelAnnounced", showId: show.id, sequelNumber: show.sequelNumber },
+          }),
+        ];
+  });
   yield* catalog.save({
     shows,
     releases: moved.map((row) => row.release),
-    updates: moved.map((row) => row.update),
+    updates: [...moved.map((row) => row.update), ...sequels],
   });
   if (Result.isSuccess(changes)) {
     yield* cursors.advance(source.name, readTo);
@@ -139,6 +154,6 @@ export const syncSchedule = Effect.fn("Schedule.sync")(function* () {
     reconciled: due.length,
     notLoaded: notLoaded.length,
     releases: releases.length,
-    updates: moved.length,
+    updates: moved.length + sequels.length,
   };
 });

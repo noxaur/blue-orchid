@@ -24,8 +24,8 @@ shows what Discord receives.
 - **`/follow`**: follow a show by title. More than one match gives a menu to pick from.
 - **`/unfollow`**: stop the messages about a show.
 - **`/following`**: the shows you follow and their next episodes, with a menu to unfollow some.
-- **Show update DM**: the message a follower gets when a show they follow changes. Sent by
-  `deliver-notifications`.
+- **Show update DM**: the message a follower gets when a show they follow changes: a new or moved episode, or a
+  new season announced. Sent by `deliver-notifications`.
 
 ## API
 

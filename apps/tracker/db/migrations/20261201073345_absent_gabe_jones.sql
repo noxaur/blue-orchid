@@ -1,0 +1,1 @@
+ALTER TABLE `shows` ADD `sequel_number` integer;

@@ -43,6 +43,21 @@ export const showIdOf = (seriesId: number) => ShowId.make(`thetvdb:${seriesId}`)
 /** The series a show id names, or null for another site's id. */
 export const seriesIdOf = (id: ShowId) => /^thetvdb:(\d+)$/.exec(id)?.[1] ?? null;
 
+/**
+ * The series' latest aired-order season, from its seasons and its episodes, or null when a list left both out.
+ * TheTVDB adds a season when a sequel is announced, often before it has episodes. Season 0 holds specials.
+ */
+const sequelNumberOf = (series: Series) => {
+  if ((series.seasons ?? null) === null && (series.episodes ?? null) === null) {
+    return null;
+  }
+  const numbers = [
+    ...(series.seasons ?? []).filter((season) => season.type?.type === "official").map((season) => season.number),
+    ...(series.episodes ?? []).map((episode) => episode.seasonNumber),
+  ].filter((number) => Number.isInteger(number) && number > 0);
+  return numbers.length === 0 ? null : Math.max(...numbers);
+};
+
 export const showOf = (series: Series) => {
   const status = statuses.find(([name]) => name === series.status?.name)?.[1] ?? null;
   const startDate = day.test(series.firstAired ?? "") ? (series.firstAired ?? null) : null;
@@ -64,6 +79,7 @@ export const showOf = (series: Series) => {
     startDate,
     endDate,
     episodeMinutes: series.averageRuntime ?? null,
+    sequelNumber: sequelNumberOf(series),
     siteIds: [showIdOf(series.id)],
   });
 };

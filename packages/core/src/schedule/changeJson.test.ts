@@ -18,7 +18,9 @@ describe("ChangeJson", () => {
       expect(back._tag === "EpisodeRescheduled" && DateTime.formatIso(back.previousAirsAt)).toBe(
         "1970-01-01T00:00:00.000Z",
       );
-      expect(DateTime.Equivalence(back.release.airsAt, change.release.airsAt)).toBe(true);
+      expect(
+        back._tag === "EpisodeRescheduled" && DateTime.Equivalence(back.release.airsAt, change.release.airsAt),
+      ).toBe(true);
     }),
   );
 });

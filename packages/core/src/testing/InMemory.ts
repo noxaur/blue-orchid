@@ -73,6 +73,7 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
           return show === undefined ? Effect.fail(new ShowNotFound({ query: id })) : Effect.succeed(show);
         }),
       ),
+    showsById: (ids) => Ref.get(shows).pipe(Effect.map((byId) => ids.flatMap((id) => byId.get(id) ?? []))),
     showReleases: (id) =>
       Ref.get(releases).pipe(
         Effect.map((all) =>
@@ -152,6 +153,7 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
                   startDate: stored.startDate,
                   endDate: stored.endDate,
                   episodeMinutes: stored.episodeMinutes,
+                  sequelNumber: stored.sequelNumber,
                   siteIds: [...stored.siteIds, ...added],
                 }),
           );
@@ -159,6 +161,9 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
         return next;
       });
       const runAt = changes.updates[0]?.detectedAt;
+      const releaseUpdates = changes.updates.flatMap((update) =>
+        update.change._tag === "SequelAnnounced" ? [] : [{ update, release: update.change.release }],
+      );
       const known = yield* Ref.get(updates);
       // Like the database: only the next revision, and never over a revision a later run stored.
       const next = yield* Ref.updateAndGet(releases, (all) => {
@@ -176,23 +181,26 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
         return new Map([...all, ...accepted.map((row) => [releaseKey(row.release), row] as const)]);
       });
       const revisions = new Map(changes.releases.map((row) => [releaseKey(row.release), row.revision]));
+      // A sequel's update id names the show and the sequel, so a second run's copy is dropped.
+      const sequels = changes.updates.filter((update) => update.change._tag === "SequelAnnounced");
       yield* Ref.update(
         updates,
         (all) =>
           new Map([
             ...all,
-            ...changes.updates
-              .filter((update) => {
-                const key = releaseKey(update.change.release);
+            ...releaseUpdates
+              .filter(({ update, release }) => {
+                const key = releaseKey(release);
                 const stored = next.get(key);
                 return (
                   !all.has(update.id) &&
                   stored !== undefined &&
                   stored.revision === revisions.get(key) &&
-                  DateTime.Equivalence(stored.release.airsAt, update.change.release.airsAt)
+                  DateTime.Equivalence(stored.release.airsAt, release.airsAt)
                 );
               })
-              .map((update) => [update.id, update] as const),
+              .map(({ update }) => [update.id, update] as const),
+            ...sequels.filter((update) => !all.has(update.id)).map((update) => [update.id, update] as const),
           ]),
       );
     }),
@@ -252,7 +260,7 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
             allFollows
               .filter(
                 (f) =>
-                  update.change.release.showId === f.show &&
+                  update.showId === f.show &&
                   DateTime.isGreaterThanOrEqualTo(update.detectedAt, f.since) &&
                   claimable(deliveryKey(update.id, f.identity)),
               )
