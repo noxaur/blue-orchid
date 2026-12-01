@@ -1,6 +1,6 @@
 import type { Release, Show, Update } from "@blue-orchid/domain";
 
-import type { ScheduledRelease } from "../ports/Catalog.ts";
+import type { ScheduledRelease, ShowUpdate } from "../ports/Catalog.ts";
 
 /** A show with its next release, if one is scheduled. */
 export interface UpcomingShow {
@@ -17,6 +17,11 @@ export type Reply =
       readonly _tag: "Schedule";
       readonly scope: "following" | "all";
       readonly releases: ReadonlyArray<ScheduledRelease>;
+    }
+  | {
+      readonly _tag: "Updates";
+      readonly scope: "following" | "all";
+      readonly updates: ReadonlyArray<ShowUpdate>;
     }
   | { readonly _tag: "Followed"; readonly show: Show; readonly next: Release | undefined }
   | { readonly _tag: "Unfollowed"; readonly show: Show; readonly wasFollowing: boolean }

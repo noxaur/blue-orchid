@@ -21,6 +21,8 @@ Commands live in `packages/core/src/chat/commands/`, and `packages/discord/src/v
 shows what Discord receives.
 
 - **`/schedule`**: episodes airing in the next seven days.
+- **`/updates`**: the last seven days' changes (new and moved episodes, new seasons) to the shows you follow, or
+  to every show with `shows: All`.
 - **`/follow`**: follow a show by title. More than one match gives a menu to pick from.
 - **`/unfollow`**: stop the messages about a show.
 - **`/following`**: the shows you follow and their next episodes, with a menu to unfollow some.

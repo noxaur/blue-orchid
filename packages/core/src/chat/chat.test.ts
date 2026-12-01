@@ -1,7 +1,9 @@
-import { ChatIdentity, ShowId } from "@blue-orchid/domain";
+import { ChatIdentity, ShowId, Update, UpdateId } from "@blue-orchid/domain";
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect } from "effect";
+import { TestClock } from "effect/testing";
 
+import { Catalog } from "../ports/Catalog.ts";
 import { frieren, release, show as showWith } from "../testing/fixtures.ts";
 import { makeInMemory } from "../testing/InMemory.ts";
 import { actions } from "./actions.ts";
@@ -17,6 +19,15 @@ const sequel = showWith({
 
 /** it.effect starts the clock at the epoch, so "the next seven days" are the first days of 1970. */
 const soon = DateTime.makeUnsafe("1970-01-02T12:00:00Z");
+
+const day = (days: number) => DateTime.add(DateTime.makeUnsafe(0), { days });
+
+const announced = (show: typeof frieren, days: number) =>
+  new Update({
+    id: UpdateId.make(`${show.id}:sequel:${days}`),
+    detectedAt: day(days),
+    change: { _tag: "SequelAnnounced", showId: show.id, sequelNumber: 2 },
+  });
 
 describe("commands", () => {
   it("fit every platform's limits", () => {
@@ -79,6 +90,38 @@ describe("commands", () => {
       expect(following).toEqual({ _tag: "Schedule", scope: "following", releases: [{ show: frieren, release: mine }] });
       const all = yield* commands.schedule.invoke({ shows: "all" }, caller).pipe(Effect.provide(memory.layer));
       expect(all).toMatchObject({ _tag: "Schedule", scope: "all", releases: [{ show: frieren }, { show: sequel }] });
+    }),
+  );
+
+  it.effect(
+    "updates lists the last seven days' changes to followed shows, newest first, and every show with shows: all",
+    Effect.fn(function* () {
+      const memory = yield* makeInMemory({ shows: [frieren, sequel] });
+      const old = announced(frieren, 0);
+      const newer = announced(frieren, 2);
+      const other = announced(sequel, 1);
+      yield* Catalog.use((catalog) => catalog.save({ shows: [], releases: [], updates: [old, newer, other] })).pipe(
+        Effect.provide(memory.layer),
+      );
+      yield* TestClock.setTime(DateTime.toEpochMillis(day(8)));
+      const run = (args: Record<string, string>) =>
+        commands.updates.invoke(args, caller).pipe(Effect.provide(memory.layer));
+
+      expect(yield* run({})).toEqual({ _tag: "Updates", scope: "following", updates: [] });
+      yield* actions.follow.invoke([frieren.id], caller).pipe(Effect.provide(memory.layer));
+      expect(yield* run({})).toEqual({
+        _tag: "Updates",
+        scope: "following",
+        updates: [{ show: frieren, update: newer }],
+      });
+      expect(yield* run({ shows: "all" })).toEqual({
+        _tag: "Updates",
+        scope: "all",
+        updates: [
+          { show: frieren, update: newer },
+          { show: sequel, update: other },
+        ],
+      });
     }),
   );
 

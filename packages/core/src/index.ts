@@ -6,7 +6,13 @@ export { choiceLimit, followed, follow, matchShow, unfollow } from "./follows/fo
 export { jobs, type Job, type JobName, type JobServices } from "./jobs.ts";
 export { deliverNotifications } from "./notifications/deliver.ts";
 export { importCatalog } from "./catalog/importCatalog.ts";
-export { Catalog, type CatalogChanges, type ScheduledRelease, type StoredRelease } from "./ports/Catalog.ts";
+export {
+  Catalog,
+  type CatalogChanges,
+  type ScheduledRelease,
+  type ShowUpdate,
+  type StoredRelease,
+} from "./ports/Catalog.ts";
 export { Cursors } from "./ports/Cursors.ts";
 export { Messengers, type Messenger } from "./ports/Messengers.ts";
 export { Source, type CatalogSlice, type ShowChange, type SourceShow } from "./ports/Source.ts";

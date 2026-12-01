@@ -7,6 +7,12 @@ export interface ScheduledRelease {
   readonly release: Release;
 }
 
+/** An update with the show it is about. */
+export interface ShowUpdate {
+  readonly show: Show;
+  readonly update: Update;
+}
+
 /** A release as stored. `revision` counts the times it has changed, so each change gets its own update id. */
 export interface StoredRelease {
   readonly release: Release;
@@ -43,6 +49,12 @@ export class Catalog extends Context.Service<
     ) => Effect.Effect<ReadonlyMap<ShowId, Release>, StoreFailed>;
     /** Shows whose title contains the text, best match first. */
     readonly searchShows: (title: string, limit: number) => Effect.Effect<ReadonlyArray<Show>, StoreFailed>;
+    /** Up to `limit` updates detected at or after `since`, about the given shows or all of them, newest first. */
+    readonly recentUpdates: (
+      since: DateTime.Utc,
+      shows: ReadonlyArray<ShowId> | "all",
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<ShowUpdate>, StoreFailed>;
     readonly releasesByKey: (keys: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<StoredRelease>, StoreFailed>;
     /** For each given site id that a stored show already has, that show's id. */
     readonly ownersOf: (siteIds: ReadonlyArray<ShowId>) => Effect.Effect<ReadonlyMap<ShowId, ShowId>, StoreFailed>;
