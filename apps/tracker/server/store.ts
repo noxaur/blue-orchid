@@ -12,7 +12,7 @@ import {
   Update,
 } from "@blue-orchid/domain";
 import { DateTime, Duration, Effect, Layer, Option, Schema } from "effect";
-import { and, asc, db as appDb, eq, gte, inArray, isNull, lt, lte, or, sql } from "void/db";
+import { and, asc, db as appDb, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from "void/db";
 
 import { deliveries, follows, releases, showSiteIds, shows, sourceCursors, updates } from "../db/schema.ts";
 
@@ -65,6 +65,16 @@ const toShow = ({ show, siteIds }: { readonly show: ShowRow; readonly siteIds: s
   )(siteIds).pipe(Effect.flatMap((decoded) => decode(Show, "decode show")({ ...show, siteIds: decoded })));
 const toRelease = (row: ReleaseRow) =>
   decode(Release, "decode release")({ ...row, airsAt: DateTime.makeUnsafe(row.airsAt) });
+
+type UpdateRow = typeof updates.$inferSelect;
+
+const toUpdate = (row: UpdateRow) =>
+  Schema.decodeEffect(ChangeJson)(row.change).pipe(
+    Effect.mapError((cause) => new StoreFailed({ operation: "decode update", cause })),
+    Effect.flatMap((change) =>
+      decode(Update, "decode update")({ id: row.id, detectedAt: DateTime.makeUnsafe(row.detectedAt), change }),
+    ),
+  );
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
@@ -153,6 +163,34 @@ const makeCatalog = (db: Db) =>
           .orderBy(sql`length(${shows.title})`)
           .limit(limit),
       ).pipe(Effect.flatMap((rows) => Effect.forEach(rows, toShow))),
+    recentUpdates: (since, wanted, limit) =>
+      // Each batch of followed shows is its own query, since D1 binds at most 100 values; the newest across all win.
+      Effect.forEach(wanted === "all" ? [undefined] : chunks(wanted, maxBoundValues - 2), (batch) =>
+        query("recentUpdates", () =>
+          db
+            .select({ show: shows, siteIds: siteIdsOfShow, update: updates })
+            .from(updates)
+            .innerJoin(shows, eq(shows.id, updates.showId))
+            .where(
+              and(
+                gte(updates.detectedAt, DateTime.toEpochMillis(since)),
+                batch === undefined ? undefined : inArray(updates.showId, [...batch]),
+              ),
+            )
+            .orderBy(desc(updates.detectedAt))
+            .limit(limit),
+        ),
+      ).pipe(
+        Effect.map((batches) =>
+          batches
+            .flat()
+            .toSorted((a, b) => b.update.detectedAt - a.update.detectedAt)
+            .slice(0, limit),
+        ),
+        Effect.flatMap((rows) =>
+          Effect.forEach(rows, (row) => Effect.all({ show: toShow(row), update: toUpdate(row.update) })),
+        ),
+      ),
     releasesByKey: (keys) =>
       Effect.forEach(chunks(keys, maxBoundValues), (batch) =>
         query("releasesByKey", () =>
@@ -412,19 +450,7 @@ const makeSubscriptions = (db: Db) =>
         Effect.all({
           identity: decode(ChatIdentitySchema, "decode identity")({ platform: row.platform, userId: row.userId }),
           show: toShow(row),
-          update: Schema.decodeEffect(ChangeJson)(row.update.change).pipe(
-            Effect.mapError((cause) => new StoreFailed({ operation: "decode update", cause })),
-            Effect.flatMap((change) =>
-              decode(
-                Update,
-                "decode update",
-              )({
-                id: row.update.id,
-                detectedAt: DateTime.makeUnsafe(row.update.detectedAt),
-                change,
-              }),
-            ),
-          ),
+          update: toUpdate(row.update),
         }),
       );
     }),

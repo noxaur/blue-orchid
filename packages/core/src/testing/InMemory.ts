@@ -117,6 +117,21 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
           [...byId.values()].filter((show) => show.title.toLowerCase().includes(title.toLowerCase())).slice(0, limit),
         ),
       ),
+    recentUpdates: Effect.fn("InMemory.recentUpdates")(function* (since, wanted, limit) {
+      const byId = yield* Ref.get(shows);
+      return [...(yield* Ref.get(updates)).values()]
+        .filter(
+          (update) =>
+            DateTime.isGreaterThanOrEqualTo(update.detectedAt, since) &&
+            (wanted === "all" || wanted.includes(update.showId)),
+        )
+        .toSorted((a, b) => DateTime.toEpochMillis(b.detectedAt) - DateTime.toEpochMillis(a.detectedAt))
+        .flatMap((update) => {
+          const show = byId.get(update.showId);
+          return show === undefined ? [] : [{ show, update }];
+        })
+        .slice(0, limit);
+    }),
     releasesByKey: (keys) => Ref.get(releases).pipe(Effect.map((all) => keys.flatMap((key) => all.get(key) ?? []))),
     ownersOf: (siteIds) =>
       Ref.get(shows).pipe(
