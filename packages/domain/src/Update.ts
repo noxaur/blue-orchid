@@ -1,12 +1,13 @@
 import { Schema } from "effect";
 
-import { UpdateId } from "./ids.ts";
+import { ShowId, UpdateId } from "./ids.ts";
 import { Release } from "./Release.ts";
 
-/** An update is a change to the schedule that the sync job saw. News and sequel announcements are not updates yet. */
+/** An update is a change to a show that the sync job saw: a new or moved episode, or a sequel. */
 export const Change = Schema.TaggedUnion({
   EpisodeScheduled: { release: Release },
   EpisodeRescheduled: { release: Release, previousAirsAt: Schema.DateTimeUtc },
+  SequelAnnounced: { showId: ShowId, sequelNumber: Schema.Int },
 });
 export type Change = typeof Change.Type;
 
@@ -17,4 +18,8 @@ export class Update extends Schema.Class<Update>("Update")({
   id: UpdateId,
   detectedAt: Schema.DateTimeUtc,
   change: Change,
-}) {}
+}) {
+  get showId(): ShowId {
+    return this.change._tag === "SequelAnnounced" ? this.change.showId : this.change.release.showId;
+  }
+}

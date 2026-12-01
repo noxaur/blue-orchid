@@ -51,6 +51,7 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     startDate: null,
     endDate: null,
     episodeMinutes: null,
+    sequelNumber: null,
     siteIds: [id, ...siteIds].map((site) => ShowId.make(site)),
   });
 
@@ -86,6 +87,43 @@ describe("store on D1", () => {
       expect((yield* memory.sent).map((sent) => sent.userId)).toEqual(["1001"]);
       const stored = yield* run(Catalog.use((catalog) => catalog.releasesByKey([releaseKey(moved)])));
       expect(stored.map((row) => DateTime.formatIso(row.release.airsAt))).toEqual(["2026-01-09T16:30:00.000Z"]);
+    }),
+  );
+
+  it.effect(
+    "syncs and delivers a new season to a follower once, through repeated runs and an older snapshot",
+    Effect.fn(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(at("2026-01-05T00:00:00Z")));
+      const store = yield* localStore;
+      const memory = yield* makeInMemory({});
+      const source = fakeSource({
+        changes: (since) => Effect.succeed([{ id: frieren.id, changedAt: since }]),
+        load: () => Effect.succeed(Option.some({ show: showWith({ sequelNumber: 2 }), releases: [release()] })),
+      });
+      const run = <A, E>(effect: Effect.Effect<A, E, Catalog | Cursors | Subscriptions | Source | Messengers>) =>
+        effect.pipe(Effect.provide(store), Effect.provide(Layer.merge(memory.layer, source)));
+      const saveFrieren = run(
+        Catalog.use((catalog) =>
+          catalog.save({ shows: [frieren], releases: [{ release: release(), revision: 0 }], updates: [] }),
+        ),
+      );
+
+      yield* saveFrieren;
+      yield* run(Subscriptions.use((subscriptions) => subscriptions.follow(reader, frieren.id)));
+      yield* run(syncSchedule());
+      expect(yield* run(syncSchedule())).toMatchObject({ changed: 1, updates: 1 });
+      yield* run(deliverNotifications());
+      expect(yield* run(syncSchedule())).toMatchObject({ changed: 1, updates: 0 });
+      // A run that loaded the show before the announcement saves last; the next run finds season 2 again.
+      yield* saveFrieren;
+      yield* run(syncSchedule());
+      yield* run(deliverNotifications());
+
+      expect((yield* memory.sent).map((sent) => sent.reply)).toMatchObject([
+        { _tag: "ShowUpdate", update: { change: { _tag: "SequelAnnounced", sequelNumber: 2 } } },
+      ]);
+      const stored = yield* run(Catalog.use((catalog) => catalog.showsById([frieren.id])));
+      expect(stored.map((each) => each.sequelNumber)).toEqual([2]);
     }),
   );
 

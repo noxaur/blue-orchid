@@ -97,6 +97,7 @@ describe("importCatalog", () => {
         startDate: "2023-09-29",
         endDate: "2024-03-22",
         episodeMinutes: null,
+        sequelNumber: null,
         siteIds: [syoboi, ...frieren.siteIds],
       });
       const layer = Layer.merge(memory.layer, fakeSource({ shows: () => Effect.succeed([renamed]) }));
