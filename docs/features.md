@@ -1,0 +1,46 @@
+# Features
+
+What a person can do with blue-orchid, in their words, where it lives, and how to see it work. Use these names when
+you ask for a change or describe one, and run the feature itself before you call the change done.
+
+## Website
+
+Start it with `pnpm dev` and open the URL it prints.
+
+- **This week's schedule** (`/`): every release in the next seven local days, grouped by day. Code:
+  `packages/web/src/schedule/`. Check: the page lists releases, and each day heading is a local calendar day.
+- **Time zone picker** (`/?tz=Asia/Tokyo`): shows the week in another zone. Check: change the zone, and the times
+  and the day each release falls on move with it.
+- **Sign in with Discord**: the header button. Needs the `AUTH_DISCORD_` values in [Discord](operations/discord.md).
+  Check: the header shows "Sign out" and your name.
+
+## Discord bot
+
+Commands live in `packages/core/src/chat/commands/`, and `packages/discord/src/views/` draws each reply. Locally,
+`packages/core/src/chat/chat.test.ts` runs a command against the fakes, and `packages/discord/src/render.test.ts`
+shows what Discord receives.
+
+- **`/schedule`**: episodes airing in the next seven days.
+- **`/follow`**: follow a show by title. More than one match gives a menu to pick from.
+- **`/unfollow`**: stop the messages about a show.
+- **`/following`**: the shows you follow and their next episodes, with a menu to unfollow some.
+- **Show update DM**: the message a follower gets when a show they follow changes. Sent by
+  `deliver-notifications`.
+
+## API
+
+`POST /api/graphql`. The schema is `packages/graphql/src/schema.ts`; the website's operations are
+`packages/graphql/src/operations.ts`. Check: send an operation to the running app with curl.
+
+- **`schedule`**: releases in a window of at most 31 days.
+- **`show`**: one show by id, with its releases.
+- **`viewer`**: the signed-in person, or null.
+
+## Jobs
+
+[Jobs](operations/jobs.md) says how to trigger one under `pnpm dev`. Check: run it twice; the second run reports no
+changes.
+
+- **`import-catalog`**: refreshes shows from the catalog source.
+- **`sync-schedule`**: writes releases and updates.
+- **`deliver-notifications`**: sends each update to each follower once.
