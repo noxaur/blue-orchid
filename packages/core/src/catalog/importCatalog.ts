@@ -5,22 +5,9 @@ import type { CatalogSlice } from "../ports/Source.ts";
 import { Source } from "../ports/Source.ts";
 import { keepStoredIds } from "./storedIds.ts";
 
-const firstYear = 1917;
-
-/**
- * Hourly runs: even hours alternate airing and upcoming shows, odd hours walk the start years from next year back,
- * then take the shows with no start date.
- */
-export const sliceFor = (now: DateTime.Utc): CatalogSlice => {
-  const hour = Math.floor(DateTime.toEpochMillis(now) / 3_600_000);
-  if (hour % 2 === 0) {
-    return hour % 4 === 0 ? { _tag: "Airing" } : { _tag: "Upcoming" };
-  }
-  const nextYear = DateTime.getPartUtc(now, "year") + 1;
-  const years = nextYear - firstYear + 1;
-  const step = ((hour - 1) / 2) % (years + 1);
-  return step === years ? { _tag: "Undated" } : { _tag: "Year", year: nextYear - step };
-};
+/** Hourly runs alternate airing and upcoming shows. */
+export const sliceFor = (now: DateTime.Utc): CatalogSlice =>
+  Math.floor(DateTime.toEpochMillis(now) / 3_600_000) % 2 === 0 ? { _tag: "Airing" } : { _tag: "Upcoming" };
 
 export const importCatalog = Effect.fn("Catalog.import")(function* () {
   const source = yield* Source;

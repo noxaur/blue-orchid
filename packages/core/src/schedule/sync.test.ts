@@ -146,7 +146,7 @@ describe("syncSchedule's cursor", () => {
             Effect.sync(() => {
               asked.push(DateTime.formatIso(since));
               return [
-                { id: ShowId.make("thetvdb:1"), changedAt: since },
+                { id: ShowId.make("tvmaze:1"), changedAt: since },
                 { id: frieren.id, changedAt: since },
               ];
             }),
@@ -202,7 +202,7 @@ describe("syncSchedule's cursor", () => {
     Effect.fn(function* () {
       yield* TestClock.setTime(DateTime.toEpochMillis(monday));
       const many = Array.from({ length: 150 }, (_, index) => {
-        const id = ShowId.make(`thetvdb:${index}`);
+        const id = ShowId.make(`tvmaze:${index}`);
         return show({ id, siteIds: [id] });
       });
       const memory = yield* makeInMemory({ shows: many });
@@ -241,7 +241,7 @@ describe("syncSchedule's cursor", () => {
     Effect.fn(function* () {
       yield* TestClock.setTime(DateTime.toEpochMillis(monday));
       const many = Array.from({ length: 150 }, (_, index) => {
-        const id = ShowId.make(`thetvdb:${index}`);
+        const id = ShowId.make(`tvmaze:${index}`);
         return show({ id, siteIds: [id] });
       });
       const memory = yield* makeInMemory({ shows: many });
@@ -288,8 +288,8 @@ describe("syncSchedule's rotation", () => {
     "loads every due show once a rotation, changed or not, and a show that fails to load stops nothing",
     Effect.fn(function* () {
       yield* TestClock.setTime(DateTime.toEpochMillis(monday));
-      const due = Array.from({ length: 24 }, (_, index) => ShowId.make(`thetvdb:${index}`));
-      const broken = ShowId.make("thetvdb:7");
+      const due = Array.from({ length: 24 }, (_, index) => ShowId.make(`tvmaze:${index}`));
+      const broken = ShowId.make("tvmaze:7");
       const memory = yield* makeInMemory({});
       const loadedIds: Array<string> = [];
       const layer = Layer.merge(

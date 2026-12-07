@@ -17,7 +17,6 @@
     "@blue-orchid/discord": "workspace:*",
     "@blue-orchid/domain": "workspace:*",
     "@blue-orchid/graphql": "workspace:*",
-    "@blue-orchid/source-thetvdb": "workspace:*",
     "@blue-orchid/source-tvmaze": "workspace:*",
     "@blue-orchid/web": "workspace:*",
     "better-auth": "catalog:",

@@ -37,19 +37,12 @@ const packages = {
     node: false,
     hint: "discord adapts core's commands and Messenger port to Discord. Platform-neutral logic belongs in core.",
   },
-  "source-thetvdb": {
-    dir: "packages/source-thetvdb",
-    workspace: ["core", "domain"],
-    npm: ["effect"],
-    node: false,
-    hint: "source-thetvdb implements core's Source for TheTVDB. Import and sync logic belong in core.",
-  },
   "source-tvmaze": {
     dir: "packages/source-tvmaze",
     workspace: ["core", "domain"],
     npm: ["effect"],
     node: false,
-    hint: "source-tvmaze answers core's AirTimes from TVmaze. Which time to trust belongs in core.",
+    hint: "source-tvmaze implements core's Source for TVmaze. Import and sync logic belong in core.",
   },
   web: {
     dir: "packages/web",
@@ -60,7 +53,7 @@ const packages = {
   },
   tracker: {
     dir: "apps/tracker",
-    workspace: ["core", "discord", "domain", "graphql", "source-thetvdb", "source-tvmaze", "web"],
+    workspace: ["core", "discord", "domain", "graphql", "source-tvmaze", "web"],
     npm: "any",
     node: true,
     hint: "tracker is the Void app: it wires packages together and deploys them. Logic goes in a package.",
