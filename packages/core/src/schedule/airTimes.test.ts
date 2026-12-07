@@ -7,6 +7,7 @@ import { Catalog } from "../ports/Catalog.ts";
 import { Source } from "../ports/Source.ts";
 import { frieren, release } from "../testing/fixtures.ts";
 import { makeInMemory } from "../testing/InMemory.ts";
+import { fakeSource } from "../testing/source.ts";
 import { withAirTimes } from "./airTimes.ts";
 import { syncSchedule } from "./sync.ts";
 
@@ -15,22 +16,23 @@ const monday = at("2026-01-05T00:00:00Z");
 const from = monday;
 
 /** A source with Frieren's episodes 1 to 4 at 15:00 UTC on Friday 9 January, and episode 5 at 21:00. */
-const source = Source.of({
-  name: "fake",
-  shows: () => Effect.succeed([]),
-  airing: () => Effect.succeed([frieren.id]),
-  changes: () => Effect.succeed([]),
-  load: (_, start, end) =>
-    Effect.succeed(
-      Option.some({
-        show: frieren,
-        releases: [
-          ...[1, 2, 3, 4].map((episode) => release({ episode })),
-          release({ episode: 5, airsAt: at("2026-01-09T21:00:00Z") }),
-        ].filter((each) => !DateTime.isLessThan(each.airsAt, start) && DateTime.isLessThan(each.airsAt, end)),
-      }),
-    ),
-});
+const source = Source.pipe(
+  Effect.provide(
+    fakeSource({
+      airing: () => Effect.succeed([frieren.id]),
+      load: (_, start, end) =>
+        Effect.succeed(
+          Option.some({
+            show: frieren,
+            releases: [
+              ...[1, 2, 3, 4].map((episode) => release({ episode })),
+              release({ episode: 5, airsAt: at("2026-01-09T21:00:00Z") }),
+            ].filter((each) => !DateTime.isLessThan(each.airsAt, start) && DateTime.isLessThan(each.airsAt, end)),
+          }),
+        ),
+    }),
+  ),
+);
 
 const times = (
   load: Effect.Effect<Option.Option<{ readonly releases: ReadonlyArray<{ readonly airsAt: DateTime.Utc }> }>, unknown>,
@@ -41,7 +43,7 @@ describe("withAirTimes", () => {
   it.effect(
     "takes an episode's own air time when it is within a day of the source's, and the source's otherwise",
     Effect.fn(function* () {
-      const exact = withAirTimes(source, () =>
+      const exact = withAirTimes(yield* source, () =>
         Effect.succeed(
           new Map([
             // A later slot that week.
@@ -70,7 +72,7 @@ describe("withAirTimes", () => {
       yield* TestClock.setTime(DateTime.toEpochMillis(monday));
       const memory = yield* makeInMemory({ shows: [frieren] });
       const down = yield* Ref.make(false);
-      const exact = withAirTimes(source, () =>
+      const exact = withAirTimes(yield* source, () =>
         Ref.get(down).pipe(
           Effect.flatMap((isDown) =>
             isDown
