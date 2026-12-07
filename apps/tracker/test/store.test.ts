@@ -55,6 +55,13 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     siteIds: [id, ...siteIds].map((site) => ShowId.make(site)),
   });
 
+const announced = (id: string, iso: string) =>
+  new Update({
+    id: UpdateId.make(`${id}:sequel:2`),
+    detectedAt: at(iso),
+    change: { _tag: "SequelAnnounced", showId: ShowId.make(id), sequelNumber: 2 },
+  });
+
 describe("store on D1", () => {
   it.effect(
     "syncs and delivers a moved episode to a follower once, and a second run changes nothing",
@@ -124,6 +131,34 @@ describe("store on D1", () => {
       ]);
       const stored = yield* run(Catalog.use((catalog) => catalog.showsById([frieren.id])));
       expect(stored.map((each) => each.sequelNumber)).toEqual([2]);
+    }),
+  );
+
+  it.effect(
+    "lists recent updates newest first, of the given shows however many, or of all of them",
+    Effect.fn(function* () {
+      const store = yield* localStore;
+      const [a, b, c] = [show("thetvdb:1"), show("thetvdb:2"), show("thetvdb:3")];
+      const found = yield* Effect.gen(function* () {
+        const catalog = yield* Catalog;
+        yield* catalog.save({
+          shows: [a, b, c],
+          releases: [],
+          updates: [
+            announced(a.id, "2026-01-01T00:00:00Z"),
+            announced(b.id, "2026-01-03T00:00:00Z"),
+            announced(c.id, "2026-01-02T00:00:00Z"),
+          ],
+        });
+        // More ids than one D1 statement can bind.
+        const many = [...Array.from({ length: 150 }, (_, index) => ShowId.make(`thetvdb:x${index}`)), a.id, c.id];
+        return {
+          mine: yield* catalog.recentUpdates(at("2026-01-01T12:00:00Z"), many, 10),
+          all: yield* catalog.recentUpdates(at("2026-01-01T00:00:00Z"), "all", 2),
+        };
+      }).pipe(Effect.provide(store));
+      expect(found.mine.map((row) => row.show.id)).toEqual([c.id]);
+      expect(found.all.map((row) => row.update.id)).toEqual([`${b.id}:sequel:2`, `${c.id}:sequel:2`]);
     }),
   );
 

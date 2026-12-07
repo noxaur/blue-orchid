@@ -9,12 +9,14 @@ import { followingView } from "./views/following.ts";
 import { scheduleView } from "./views/schedule.ts";
 import { showUpdateView } from "./views/showUpdate.ts";
 import { unfollowedView } from "./views/unfollowed.ts";
+import { updatesView } from "./views/updates.ts";
 
 type Views = { readonly [K in ReplyKind]: (reply: Extract<Reply, { _tag: K }>) => APIContainerComponent };
 
 /** One view per kind of reply. Each lives in its own file under views/, so a layout changes in one place. */
 const views: Views = {
   Schedule: scheduleView,
+  Updates: updatesView,
   Followed: followedView,
   Unfollowed: unfollowedView,
   Choose: chooseView,

@@ -40,15 +40,13 @@ const shows = Array.from({ length: 60 }, (_, index) => longShow(index));
 const releases = shows.map((show) => ({ show, release: release({ showId: show.id }) }));
 const at = DateTime.makeUnsafe("2026-01-09T15:00:00Z");
 
-const moved: Reply = {
-  _tag: "ShowUpdate",
-  show: longShow(1),
-  update: new Update({
-    id: UpdateId.make("u1"),
-    detectedAt: at,
-    change: { _tag: "EpisodeRescheduled", release: release(), previousAirsAt: at },
-  }),
-};
+const movedUpdate = new Update({
+  id: UpdateId.make("u1"),
+  detectedAt: at,
+  change: { _tag: "EpisodeRescheduled", release: release(), previousAirsAt: at },
+});
+
+const moved: Reply = { _tag: "ShowUpdate", show: longShow(1), update: movedUpdate };
 
 const sequel: Reply = {
   _tag: "ShowUpdate",
@@ -63,6 +61,11 @@ const sequel: Reply = {
 const biggest: ReadonlyArray<Reply> = [
   { _tag: "Schedule", scope: "following", releases },
   { _tag: "Schedule", scope: "all", releases },
+  {
+    _tag: "Updates",
+    scope: "all",
+    updates: Array.from({ length: 25 }, () => ({ show: longShow(1), update: movedUpdate })),
+  },
   { _tag: "Following", shows: shows.map((show) => ({ show, next: release({ showId: show.id }) })) },
   { _tag: "Choose", action: "follow", query: "x".repeat(500), shows: shows.slice(0, 25) },
   { _tag: "Followed", show: longShow(1), next: release() },
@@ -86,6 +89,14 @@ describe("renderReply", () => {
     const [container] = renderReply(moved);
     const texts = JSON.stringify(container);
     expect(texts).toContain("~~<t:1767970800:F>~~");
+  });
+
+  it("lists each update with what changed", () => {
+    const listed = JSON.stringify(
+      renderReply({ _tag: "Updates", scope: "following", updates: [{ show: longShow(3), update: movedUpdate }] }),
+    );
+    expect(listed).toContain("Moved: Episode 1");
+    expect(listed).toContain("~~<t:1767970800:f>~~");
   });
 
   it("names the announced season of a sequel", () => {
