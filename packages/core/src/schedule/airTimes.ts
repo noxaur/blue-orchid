@@ -12,7 +12,8 @@ export const withAirTimes = (source: Source["Service"], airTimes: AirTimes): Sou
   Source.of({
     ...source,
     load: (id, from, to) =>
-      source.load(id, from, to).pipe(
+      // A release just outside the window may move into it.
+      source.load(id, DateTime.subtractDuration(from, sameEpisode), DateTime.addDuration(to, sameEpisode)).pipe(
         Effect.flatMap((loaded) =>
           Option.isNone(loaded) || loaded.value.releases.length === 0
             ? Effect.succeed(loaded)
@@ -22,13 +23,12 @@ export const withAirTimes = (source: Source["Service"], airTimes: AirTimes): Sou
                     show: loaded.value.show,
                     releases: loaded.value.releases.flatMap((release) => {
                       const exact = times.get(release.episode);
-                      if (
+                      const airsAt =
                         exact === undefined ||
                         Duration.isGreaterThan(Duration.abs(DateTime.distance(release.airsAt, exact)), sameEpisode)
-                      ) {
-                        return [release];
-                      }
-                      return DateTime.isLessThan(exact, from) || DateTime.isGreaterThanOrEqualTo(exact, to)
+                          ? release.airsAt
+                          : exact;
+                      return DateTime.isLessThan(airsAt, from) || DateTime.isGreaterThanOrEqualTo(airsAt, to)
                         ? []
                         : [
                             new Release({
@@ -36,7 +36,7 @@ export const withAirTimes = (source: Source["Service"], airTimes: AirTimes): Sou
                               episode: release.episode,
                               kind: release.kind,
                               region: release.region,
-                              airsAt: exact,
+                              airsAt,
                             }),
                           ];
                     }),

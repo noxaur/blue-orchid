@@ -14,14 +14,22 @@ const at = (iso: string) => DateTime.makeUnsafe(iso);
 const monday = at("2026-01-05T00:00:00Z");
 const from = monday;
 
-/** A source with Frieren's episodes 1 to 4, each at 15:00 UTC on Friday 9 January. */
+/** A source with Frieren's episodes 1 to 4 at 15:00 UTC on Friday 9 January, and episode 5 at 21:00. */
 const source = Source.of({
   name: "fake",
   shows: () => Effect.succeed([]),
   airing: () => Effect.succeed([frieren.id]),
   changes: () => Effect.succeed([]),
-  load: () =>
-    Effect.succeed(Option.some({ show: frieren, releases: [1, 2, 3, 4].map((episode) => release({ episode })) })),
+  load: (_, start, end) =>
+    Effect.succeed(
+      Option.some({
+        show: frieren,
+        releases: [
+          ...[1, 2, 3, 4].map((episode) => release({ episode })),
+          release({ episode: 5, airsAt: at("2026-01-09T21:00:00Z") }),
+        ].filter((each) => !DateTime.isLessThan(each.airsAt, start) && DateTime.isLessThan(each.airsAt, end)),
+      }),
+    ),
 });
 
 const times = (
@@ -42,6 +50,8 @@ describe("withAirTimes", () => {
             [2, at("2026-01-16T15:00:00Z")],
             // After the end of the window asked for.
             [4, at("2026-01-09T21:00:00Z")],
+            // Into the window from after its end.
+            [5, at("2026-01-09T19:00:00Z")],
           ]),
         ),
       );
@@ -49,6 +59,7 @@ describe("withAirTimes", () => {
         "2026-01-09T16:30:00.000Z",
         "2026-01-09T15:00:00.000Z",
         "2026-01-09T15:00:00.000Z",
+        "2026-01-09T19:00:00.000Z",
       ]);
     }),
   );
@@ -79,7 +90,7 @@ describe("withAirTimes", () => {
         return updates;
       });
 
-      expect(yield* syncAll).toBe(4);
+      expect(yield* syncAll).toBe(5);
       expect(yield* syncAll).toBe(0);
       // When the other site is down the show waits for its next turn, and never moves back to the source's time.
       yield* Ref.set(down, true);
