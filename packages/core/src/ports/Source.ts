@@ -40,3 +40,9 @@ export class Source extends Context.Service<
     ) => Effect.Effect<Option.Option<SourceShow>, SourceUnavailable>;
   }
 >()("orchid/core/Source") {}
+
+/**
+ * Each episode's own air time, by episode number, from a second site such as TVmaze. Empty when the site lacks the
+ * show. A failure fails the show's load, so a run never falls back to the source's time and moves the episode back.
+ */
+export type AirTimes = (id: ShowId) => Effect.Effect<ReadonlyMap<number, DateTime.Utc>, SourceUnavailable>;

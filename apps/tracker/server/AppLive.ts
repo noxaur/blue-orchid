@@ -1,7 +1,8 @@
 import { DiscordConfig, DiscordRoutes, makeDiscordMessenger } from "@blue-orchid/discord";
-import { Messengers, Source } from "@blue-orchid/core";
+import { Messengers, Source, withAirTimes } from "@blue-orchid/core";
 import { SourceUnavailable } from "@blue-orchid/domain";
 import { makeTheTvdb } from "@blue-orchid/source-thetvdb";
+import { makeTvmaze } from "@blue-orchid/source-tvmaze";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServerResponse } from "effect/http";
 import { env } from "void/env";
@@ -31,7 +32,10 @@ const MessengersLive = Layer.effect(
 
 const missingKey = new SourceUnavailable({ source: "thetvdb", cause: "THETVDB_API_KEY is missing." });
 
-/** Without THETVDB_API_KEY every job run logs why it got nothing, and the site keeps the catalog it has. */
+/**
+ * TheTVDB, with each episode at TVmaze's air time. Without THETVDB_API_KEY every job run logs why it got nothing, and
+ * the site keeps the catalog it has.
+ */
 const SourceLive = Layer.effect(
   Source,
   env.THETVDB_API_KEY === undefined
@@ -44,7 +48,7 @@ const SourceLive = Layer.effect(
           load: () => Effect.fail(missingKey),
         }),
       )
-    : makeTheTvdb(Redacted.make(env.THETVDB_API_KEY)),
+    : Effect.zipWith(makeTheTvdb(Redacted.make(env.THETVDB_API_KEY)), makeTvmaze(), withAirTimes),
 );
 
 /** Every service the app's use cases need. Routes, crons and GraphQL all run on this. */

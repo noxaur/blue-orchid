@@ -15,6 +15,7 @@
 - **Region**: the country a release time and its streaming links apply to. Norway first.
 - **Catalog**: our stored shows and releases. Every surface reads from it.
 - **Source**: the outside system we pull shows and releases from. TheTVDB.
+- **Air times**: each episode's own air time, from a second site, TVmaze, put on the source's releases.
 - **Catalog slice**: the part of the catalog one import run refreshes: airing shows, upcoming shows, the shows
   that started in one year, or the shows with no start date.
 - **Cursor**: how far into the source's changes the sync job has read.

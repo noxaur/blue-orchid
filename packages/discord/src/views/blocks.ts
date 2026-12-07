@@ -178,12 +178,17 @@ const container = (color: number, components: ReadonlyArray<APIComponentInContai
   components: [...components],
 });
 
-/** A container for a reply that shows catalog data, ending in the credit TheTVDB's licence asks for. */
+/** A container for a reply that shows catalog data, ending in the credits TheTVDB's licence and TVmaze's CC BY-SA ask for. */
 export const catalogContainer = (
   color: number,
   components: ReadonlyArray<APIComponentInContainer>,
 ): APIContainerComponent =>
-  container(color, [...components, text("-# Metadata provided by [TheTVDB](https://thetvdb.com/)")]);
+  container(color, [
+    ...components,
+    text(
+      "-# Metadata provided by [TheTVDB](https://thetvdb.com/). Air times from [TVmaze](https://www.tvmaze.com/), CC BY-SA.",
+    ),
+  ]);
 
 /** A short message: a heading and a grey line under it. */
 export const notice = (color: number, heading: string, detail: string) =>
