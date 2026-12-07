@@ -1,1 +1,1 @@
-export { makeTvmaze } from "./airTimes.ts";
+export { makeTvmazeSource } from "./source.ts";

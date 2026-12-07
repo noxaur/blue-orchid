@@ -12,29 +12,9 @@ import { importCatalog, sliceFor } from "./importCatalog.ts";
 const at = (iso: string) => DateTime.makeUnsafe(iso);
 
 describe("sliceFor", () => {
-  it("alternates airing and upcoming on even hours and walks the years back on odd hours", () => {
-    const hours = ["2026-11-23T00:00:00Z", "2026-11-23T01:00:00Z", "2026-11-23T02:00:00Z", "2026-11-23T03:00:00Z"];
-    const slices = hours.map((iso) => sliceFor(at(iso)));
-    expect(
-      slices
-        .filter((slice) => slice._tag !== "Year")
-        .map((slice) => slice._tag)
-        .toSorted(),
-    ).toEqual(["Airing", "Upcoming"]);
-    const years = slices.flatMap((slice) => (slice._tag === "Year" ? [slice.year] : []));
-    expect(years).toHaveLength(2);
-    expect(Math.abs(years[0]! - years[1]!)).toBe(1);
-  });
-
-  it("covers every year from 1917 to next year, and the shows with no start date", () => {
-    const start = DateTime.toEpochMillis(at("2026-11-23T01:00:00Z"));
-    const slices = Array.from({ length: 112 }, (_, index) =>
-      sliceFor(DateTime.makeUnsafe(start + index * 2 * 3_600_000)),
-    );
-    const years = new Set(slices.flatMap((slice) => (slice._tag === "Year" ? [slice.year] : [])));
-    expect(slices.filter((slice) => slice._tag === "Undated")).toHaveLength(1);
-    expect(years.size).toBe(111);
-    expect([Math.min(...years), Math.max(...years)]).toEqual([1917, 2027]);
+  it("alternates airing and upcoming shows by hour", () => {
+    const hours = ["2026-11-23T00:00:00Z", "2026-11-23T01:00:00Z", "2026-11-23T02:00:00Z"];
+    expect(hours.map((iso) => sliceFor(at(iso))._tag)).toEqual(["Airing", "Upcoming", "Airing"]);
   });
 });
 

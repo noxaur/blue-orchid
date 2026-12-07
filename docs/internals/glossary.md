@@ -14,10 +14,9 @@
 - **Kind**: `raw` (the Japanese broadcast), `sub` (subtitled stream) or `dub` (dubbed stream).
 - **Region**: the country a release time and its streaming links apply to. Norway first.
 - **Catalog**: our stored shows and releases. Every surface reads from it.
-- **Source**: the outside system we pull shows and releases from. TheTVDB.
-- **Air times**: each episode's own air time, from a second site, TVmaze, put on the source's releases.
-- **Catalog slice**: the part of the catalog one import run refreshes: airing shows, upcoming shows, the shows
-  that started in one year, or the shows with no start date.
+- **Source**: the outside system we pull shows and releases from. TVmaze.
+- **Catalog slice**: the part of the catalog one import run refreshes: the anime on Japan's TV schedule this
+  week (airing) or the week after (upcoming).
 - **Cursor**: how far into the source's changes the sync job has read.
 - **Rotation**: the sync runs that together reload every show with an episode due, one part each run.
 - **Update**: a change to a show that the sync job saw: an episode scheduled or rescheduled, or a sequel announced

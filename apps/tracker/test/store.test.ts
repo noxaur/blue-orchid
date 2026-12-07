@@ -138,7 +138,7 @@ describe("store on D1", () => {
     "lists recent updates newest first, of the given shows however many, or of all of them",
     Effect.fn(function* () {
       const store = yield* localStore;
-      const [a, b, c] = [show("thetvdb:1"), show("thetvdb:2"), show("thetvdb:3")];
+      const [a, b, c] = [show("tvmaze:1"), show("tvmaze:2"), show("tvmaze:3")];
       const found = yield* Effect.gen(function* () {
         const catalog = yield* Catalog;
         yield* catalog.save({
@@ -151,7 +151,7 @@ describe("store on D1", () => {
           ],
         });
         // More ids than one D1 statement can bind.
-        const many = [...Array.from({ length: 150 }, (_, index) => ShowId.make(`thetvdb:x${index}`)), a.id, c.id];
+        const many = [...Array.from({ length: 150 }, (_, index) => ShowId.make(`tvmaze:x${index}`)), a.id, c.id];
         return {
           mine: yield* catalog.recentUpdates(at("2026-01-01T12:00:00Z"), many, 10),
           all: yield* catalog.recentUpdates(at("2026-01-01T00:00:00Z"), "all", 2),

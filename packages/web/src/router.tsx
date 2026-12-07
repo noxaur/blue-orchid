@@ -46,21 +46,17 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
           )}
         </header>
         <Outlet />
-        {/* TheTVDB's licence and TVmaze's CC BY-SA ask for these credits, with a link, wherever their data is shown. */}
+        {/* TVmaze's CC BY-SA asks for this credit, with a link, wherever its data is shown. */}
         <footer className="mt-12 text-xs text-zinc-500">
-          Metadata provided by{" "}
-          <a className="underline" href="https://thetvdb.com/">
-            TheTVDB
-          </a>
-          . Please consider adding missing information or{" "}
-          <a className="underline" href="https://thetvdb.com/subscribe">
-            subscribing
-          </a>
-          . Air times from{" "}
+          Shows and air times from{" "}
           <a className="underline" href="https://www.tvmaze.com/">
             TVmaze
           </a>
-          , under CC BY-SA.
+          , under{" "}
+          <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">
+            CC BY-SA
+          </a>
+          .
         </footer>
       </div>
     );

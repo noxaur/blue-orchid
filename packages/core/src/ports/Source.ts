@@ -2,11 +2,7 @@ import type { Release, Show, ShowId, SourceUnavailable } from "@blue-orchid/doma
 import type { DateTime, Effect, Option } from "effect";
 import { Context } from "effect";
 
-export type CatalogSlice =
-  | { readonly _tag: "Airing" }
-  | { readonly _tag: "Upcoming" }
-  | { readonly _tag: "Year"; readonly year: number }
-  | { readonly _tag: "Undated" };
+export type CatalogSlice = { readonly _tag: "Airing" } | { readonly _tag: "Upcoming" };
 
 export interface SourceShow {
   readonly show: Show;
@@ -19,7 +15,7 @@ export interface ShowChange {
 }
 
 /**
- * The outside system that shows and releases come from, such as TheTVDB. The jobs ask it which shows to look at,
+ * The outside system that shows and releases come from, such as TVmaze. The jobs ask it which shows to look at,
  * cheaply, and then load only those. Ids are the source's own site ids.
  */
 export class Source extends Context.Service<
@@ -40,9 +36,3 @@ export class Source extends Context.Service<
     ) => Effect.Effect<Option.Option<SourceShow>, SourceUnavailable>;
   }
 >()("orchid/core/Source") {}
-
-/**
- * Each episode's own air time, by episode number, from a second site such as TVmaze. Empty when the site lacks the
- * show. A failure fails the show's load, so a run never falls back to the source's time and moves the episode back.
- */
-export type AirTimes = (id: ShowId) => Effect.Effect<ReadonlyMap<number, DateTime.Utc>, SourceUnavailable>;

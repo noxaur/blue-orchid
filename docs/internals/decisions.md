@@ -12,8 +12,8 @@ bot works without a website account. Linking a website account to a chat identit
 **Raw, sub and dub are separate releases.** One episode can have a Japanese broadcast, a subbed and a dubbed
 release, each with its own time and region. Each has its own key, so moving one never moves the others.
 
-**The API is private GraphQL.** Only the website calls it. A public API would pass on data whose sources limit
-redistribution; see the Data sources doc in Linear.
+**The API is private GraphQL.** Only the website calls it for now. TVmaze's CC BY-SA would allow a public API with
+a credit, which is later work.
 
 **Schedules live in the cron files.** Void reads `export const cron` from each file in `crons/`, so the schedule
 cannot come from core. Core's `jobs` table holds what each job does, and a test keeps the two lists equal.
@@ -21,10 +21,9 @@ cannot come from core. Core's `jobs` table holds what each job does, and a test 
 **Dependencies must be 14 days old.** `minimumReleaseAge` in `pnpm-workspace.yaml` gives a hijacked release time
 to be caught before it reaches us.
 
-**TheTVDB is the catalog source, and TVmaze gives air times.** TheTVDB replaced Wikidata (catalog) and Syoboi
-Calendar (schedule) so one source names every show and episode. Its free key needs a visible credit with a link on every surface, does not cover
-artwork, and forbids passing data on, so shows have no images and the API stays private. It gives an air date per
-episode and one air time per series, so each episode takes TVmaze's own air time where TVmaze has the show (found by
-its TheTVDB id) and that time is within a day of TheTVDB's. TVmaze needs no key and is CC BY-SA. Kitsu was rejected
-because it gives no air times; AnimeSchedule.net, for sub and dub times, needs an app token and permission for
-commercial use.
+**TVmaze is the only data source.** TheTVDB was the catalog for a week, but its licence, free key or not, forbids
+passing data on, which rules out the public API, the MCP server and other bots, and it gives one air time per
+series. TVmaze needs no key, gives each episode's own air time, and is CC BY-SA, so every surface may pass its data
+on with a credit and a link. It cannot list shows by year, so the catalog holds the anime that Japan's TV schedule
+lists, and finds the rest when they air again. Its artwork belongs to its owners, so shows have no images.
+Kitsu gives no air times; AnimeSchedule.net needs an app token and permission for commercial use.
