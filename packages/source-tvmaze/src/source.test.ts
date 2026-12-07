@@ -41,10 +41,14 @@ const answer = (path: string, query: URLSearchParams): unknown => {
     return query.get("date") === "2026-11-26" ? [{ show: frieren }, { show: drama }, { show: frieren }] : [];
   }
   if (path === "/updates/shows") {
-    return { 69956: seconds(from) + 60, 1: seconds(from) + 30, 5: seconds(from) - 60 };
+    return { 69956: seconds(from) + 5400, 1: seconds(from) - 1800, 5: seconds(from) - 7200 };
   }
   if (path === "/shows/69956") {
-    return { ...frieren, _embedded: { episodes: frierenEpisodes } };
+    // Season 3 is announced, with no episodes yet.
+    const seasons = [{ number: 1 }, { number: 2 }, { number: 3 }];
+    return query.getAll("embed[]").includes("seasons")
+      ? { ...frieren, _embedded: { episodes: frierenEpisodes, seasons } }
+      : null;
   }
   return null;
 };
@@ -93,26 +97,26 @@ describe("makeTvmazeSource", () => {
   );
 
   it.effect(
-    "lists the shows changed since a time, oldest first",
+    "lists the shows changed since a time, oldest first, dated when TVmaze's hour-long cache is sure to show them",
     Effect.fn(function* () {
-      yield* TestClock.setTime(DateTime.toEpochMillis(from) + 3_600_000);
+      yield* TestClock.setTime(DateTime.toEpochMillis(from) + 2 * 3_600_000);
       const tvmaze = tvmazeAnswering();
       const source = yield* makeTvmazeSource().pipe(Effect.provide(tvmaze.layer));
       const changes = yield* source.changes(from);
       expect(changes.map((change) => [change.id, DateTime.formatIso(change.changedAt)])).toEqual([
-        ["tvmaze:1", "2026-11-26T00:00:30.000Z"],
-        ["tvmaze:69956", "2026-11-26T00:01:00.000Z"],
+        ["tvmaze:1", "2026-11-26T00:30:00.000Z"],
+        ["tvmaze:69956", "2026-11-26T02:00:00.000Z"],
       ]);
       expect(tvmaze.requests).toEqual(["/updates/shows?since=day"]);
     }),
   );
 
   it.effect(
-    "loads a show with its regular episodes numbered across seasons, each in the window a raw JP release",
+    "loads a show with its announced seasons and its regular episodes numbered across seasons, each in the window a raw JP release",
     Effect.fn(function* () {
       const source = yield* makeTvmazeSource().pipe(Effect.provide(tvmazeAnswering().layer));
       const loaded = Option.getOrThrow(yield* source.load(ShowId.make("tvmaze:69956"), from, to));
-      expect(loaded.show.sequelNumber).toBe(2);
+      expect(loaded.show.sequelNumber).toBe(3);
       // Episode 2 has only a day, so it keeps its number but has no release.
       expect(loaded.releases.map((r) => [r.showId, r.episode, r.kind, r.region, DateTime.formatIso(r.airsAt)])).toEqual(
         [["tvmaze:69956", 3, "raw", "JP", "2026-11-27T14:30:00.000Z"]],

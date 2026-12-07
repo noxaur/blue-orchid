@@ -14,7 +14,10 @@ export const Episode = Schema.Struct({
 });
 export type Episode = typeof Episode.Type;
 
-/** A show, with its episodes where the request embeds them. */
+/** A season. TVmaze lists an announced season before any of its episodes. */
+const Season = Schema.Struct({ number: optional(Schema.Number) });
+
+/** A show, with its episodes and seasons where the request embeds them. */
 export const Show = Schema.Struct({
   id: Schema.Number,
   name: optional(Schema.String),
@@ -26,7 +29,9 @@ export const Show = Schema.Struct({
   premiered: optional(Schema.String),
   ended: optional(Schema.String),
   externals: optional(Schema.Struct({ thetvdb: optional(Schema.Number) })),
-  embedded: optional(Schema.Struct({ episodes: optional(Schema.Array(Episode)) })),
+  embedded: optional(
+    Schema.Struct({ episodes: optional(Schema.Array(Episode)), seasons: optional(Schema.Array(Season)) }),
+  ),
 }).pipe(Schema.encodeKeys({ embedded: "_embedded" }));
 export type Show = typeof Show.Type;
 

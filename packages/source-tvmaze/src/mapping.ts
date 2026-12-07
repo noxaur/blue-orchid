@@ -51,8 +51,11 @@ export const showOf = (show: TvmazeShow) => {
   const status = statuses.find(([name]) => name === show.status)?.[1] ?? null;
   const startDate = day.test(show.premiered ?? "") ? (show.premiered ?? null) : null;
   const endDate = status === "finished" && day.test(show.ended ?? "") ? (show.ended ?? null) : null;
-  const episodes = show.embedded?.episodes;
-  const seasonNumbers = (episodes ?? []).map((episode) => episode.season ?? 0).filter((number) => number > 0);
+  const { episodes, seasons: announced } = show.embedded ?? {};
+  const seasonNumbers = [
+    ...(episodes ?? []).map((episode) => episode.season ?? 0),
+    ...(announced ?? []).map((season) => season.number ?? 0),
+  ].filter((number) => number > 0);
   const thetvdb = show.externals?.thetvdb;
   return new Show({
     id: showIdOf(show.id),
@@ -67,7 +70,8 @@ export const showOf = (show: TvmazeShow) => {
     startDate,
     endDate,
     episodeMinutes: show.averageRuntime ?? null,
-    sequelNumber: episodes === undefined ? null : seasonNumbers.length === 0 ? null : Math.max(...seasonNumbers),
+    sequelNumber:
+      (show.embedded ?? null) === null ? null : seasonNumbers.length === 0 ? null : Math.max(...seasonNumbers),
     // The TheTVDB id lets a show keep the id that follows already use.
     siteIds: [showIdOf(show.id), ...((thetvdb ?? null) === null ? [] : [ShowId.make(`thetvdb:${thetvdb}`)])],
   });

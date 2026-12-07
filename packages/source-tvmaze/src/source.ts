@@ -16,6 +16,13 @@ const unavailable = (cause: unknown) => new SourceUnavailable({ source: "tvmaze"
  */
 const scheduleDays = 8;
 
+/**
+ * TVmaze may answer /updates/shows from a cache up to this old, so a change can show up this late. Each change is
+ * dated when it is sure to show, but never after now: a change the answer leaves out is then always dated after
+ * anything the sync has read past.
+ */
+const cacheTime = Duration.hours(1);
+
 /** Japan's TV schedule is by Tokyo date, which keeps UTC+9 all year. */
 const tokyoDate = (at: DateTime.Utc) => DateTime.formatIso(DateTime.add(at, { hours: 9 })).slice(0, 10);
 
@@ -57,11 +64,18 @@ export const makeTvmazeSource = Effect.fn("Tvmaze.makeSource")(function* () {
   });
 
   const changes = Effect.fn("Tvmaze.changes")(function* (since: DateTime.Utc) {
-    const recent = Duration.isLessThanOrEqualTo(DateTime.distance(since, yield* DateTime.now), Duration.days(1));
+    const now = yield* DateTime.now;
+    const recent = Duration.isLessThanOrEqualTo(
+      DateTime.distance(DateTime.subtractDuration(since, cacheTime), now),
+      Duration.days(1),
+    );
     // The sync never reads further back than a few hours, so a day almost always covers it.
     const updated = yield* get("/updates/shows", ShowUpdates, { since: recent ? "day" : "week" });
     return Object.entries(updated)
-      .map(([id, seconds]) => ({ id: showIdOf(Number(id)), changedAt: DateTime.makeUnsafe(seconds * 1000) }))
+      .map(([id, seconds]) => ({
+        id: showIdOf(Number(id)),
+        changedAt: DateTime.min(DateTime.addDuration(DateTime.makeUnsafe(seconds * 1000), cacheTime), now),
+      }))
       .filter((change) => DateTime.isGreaterThanOrEqualTo(change.changedAt, since))
       .toSorted((a, b) => DateTime.toEpochMillis(a.changedAt) - DateTime.toEpochMillis(b.changedAt));
   });
@@ -71,7 +85,10 @@ export const makeTvmazeSource = Effect.fn("Tvmaze.makeSource")(function* () {
     if (tvmazeId === null) {
       return Option.none();
     }
-    return yield* get(`/shows/${tvmazeId}`, Show, { embed: "episodes" }).pipe(
+    return yield* get(`/shows/${tvmazeId}`, Show, [
+      ["embed[]", "episodes"],
+      ["embed[]", "seasons"],
+    ]).pipe(
       Effect.map((show) => Option.some({ show: showOf(show), releases: releasesOf(show, from, to) })),
       Effect.catchIf(isGone, () => Effect.succeed(Option.none())),
     );
