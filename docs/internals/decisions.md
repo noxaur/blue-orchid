@@ -12,8 +12,10 @@ bot works without a website account. Linking a website account to a chat identit
 **Raw, sub and dub are separate releases.** One episode can have a Japanese broadcast, a subbed and a dubbed
 release, each with its own time and region. Each has its own key, so moving one never moves the others.
 
-**The API is private GraphQL.** Only the website calls it for now. TVmaze's CC BY-SA would allow a public API with
-a credit, which is later work.
+**The API is public GraphQL.** The website, agents and other sites share one schema, so there is one API to keep
+right, and a caller asks for only the fields it needs. Anyone may send any operation, so a validation rule bounds
+the store reads one operation makes instead of an allow-list. Other sites call it without the user's cookies.
+TVmaze's CC BY-SA lets us pass its data on with the credit that every answer carries.
 
 **Schedules live in the cron files.** Void reads `export const cron` from each file in `crons/`, so the schedule
 cannot come from core. Core's `jobs` table holds what each job does, and a test keeps the two lists equal.

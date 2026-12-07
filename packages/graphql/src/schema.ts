@@ -1,4 +1,4 @@
-import type { ScheduledRelease } from "@blue-orchid/core";
+import type { ScheduledRelease, ShowUpdate } from "@blue-orchid/core";
 import { Catalog, nextRelease, releasesBetween } from "@blue-orchid/core";
 import type { Release, Show } from "@blue-orchid/domain";
 import {
@@ -17,12 +17,19 @@ import { badInput, internal } from "./errors.ts";
 
 /** Longest window one schedule query may ask for, so one request can't read the whole table. */
 const maxWindow = Duration.days(31);
+/** The most shows or updates one query may return, and the most shows one updates query may name. */
+const maxItems = 100;
+/** How far back the updates query reads. */
+const updatesGoBack = Duration.days(30);
 
 const ReleaseKind = builder.enumType("ReleaseKind", { values: ReleaseKindSchema.literals });
 const Region = builder.enumType("Region", { values: RegionSchema.literals });
 const Format = builder.enumType("Format", { values: FormatSchema.literals });
 const Status = builder.enumType("Status", { values: StatusSchema.literals });
 const Season = builder.enumType("Season", { values: SeasonSchema.literals });
+const ChangeKind = builder.enumType("ChangeKind", {
+  values: ["EpisodeScheduled", "EpisodeRescheduled", "SequelAnnounced"] as const,
+});
 
 const ShowRef = builder.objectRef<Show>("Show");
 const ScheduledReleaseRef = builder.objectRef<ScheduledRelease>("ScheduledRelease");
@@ -91,6 +98,34 @@ ScheduledReleaseRef.implement({
   }),
 });
 
+const iso = (time: DateTime.Utc) => DateTime.formatIso(time);
+
+const ShowUpdateRef = builder.objectRef<ShowUpdate>("ShowUpdate").implement({
+  description: "A change to a show that the sync saw: a new or moved episode, or a sequel.",
+  fields: (t) => ({
+    id: t.id({ resolve: ({ update }) => update.id }),
+    detectedAt: t.string({ description: "ISO 8601 time in UTC", resolve: ({ update }) => iso(update.detectedAt) }),
+    kind: t.field({ type: ChangeKind, resolve: ({ update }) => update.change._tag }),
+    show: t.field({ type: ShowRef, resolve: ({ show }) => show }),
+    release: t.field({
+      type: ReleaseRef,
+      nullable: true,
+      description: "The new or moved episode. Null for a sequel.",
+      resolve: ({ update }) => (update.change._tag === "SequelAnnounced" ? null : update.change.release),
+    }),
+    previousAirsAt: t.string({
+      nullable: true,
+      description: "Where a moved episode was before, as ISO 8601 in UTC.",
+      resolve: ({ update }) => (update.change._tag === "EpisodeRescheduled" ? iso(update.change.previousAirsAt) : null),
+    }),
+    sequelNumber: t.int({
+      nullable: true,
+      description: "The new season's number, for a sequel.",
+      resolve: ({ update }) => (update.change._tag === "SequelAnnounced" ? update.change.sequelNumber : null),
+    }),
+  }),
+});
+
 const ViewerRef = builder.objectRef<Viewer>("Viewer").implement({
   fields: (t) => ({ id: t.exposeID("id"), name: t.exposeString("name") }),
 });
@@ -131,6 +166,49 @@ builder.queryType({
               StoreFailed: () => Effect.fail(internal()),
             }),
           ),
+        ),
+    }),
+    shows: t.field({
+      type: [ShowRef],
+      description: `Shows whose title contains the text, best match first. At most ${maxItems}.`,
+      args: { search: t.arg.string({ required: true }), limit: t.arg.int({ defaultValue: 20 }) },
+      resolve: (_, args, context) =>
+        context.run(
+          Effect.gen(function* () {
+            const limit = args.limit ?? 20;
+            if (limit < 1 || limit > maxItems) {
+              return yield* Effect.fail(badInput(`limit must be from 1 to ${maxItems}.`));
+            }
+            return yield* Catalog.use((catalog) => catalog.searchShows(args.search, limit)).pipe(
+              Effect.mapError(internal),
+            );
+          }),
+        ),
+    }),
+    updates: t.field({
+      type: [ShowUpdateRef],
+      description: `Updates the sync saw at or after since, newest first, for the given shows or all of them. since may be at most 30 days back, and showIds and limit at most ${maxItems}.`,
+      args: {
+        since: t.arg.string({ required: true }),
+        showIds: t.arg.idList({ required: false }),
+        limit: t.arg.int({ defaultValue: 50 }),
+      },
+      resolve: (_, args, context) =>
+        context.run(
+          Effect.gen(function* () {
+            const since = yield* instant("since", args.since);
+            const limit = args.limit ?? 50;
+            const showIds = args.showIds ?? null;
+            if (DateTime.isLessThan(since, DateTime.subtractDuration(yield* DateTime.now, updatesGoBack))) {
+              return yield* Effect.fail(badInput("since may be at most 30 days back."));
+            }
+            if (limit < 1 || limit > maxItems || (showIds !== null && showIds.length > maxItems)) {
+              return yield* Effect.fail(badInput(`limit and showIds may be at most ${maxItems}.`));
+            }
+            return yield* Catalog.use((catalog) =>
+              catalog.recentUpdates(since, showIds === null ? "all" : showIds.map((id) => ShowId.make(id)), limit),
+            ).pipe(Effect.mapError(internal));
+          }),
         ),
     }),
     viewer: t.field({
