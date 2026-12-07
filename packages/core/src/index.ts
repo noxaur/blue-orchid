@@ -15,8 +15,9 @@ export {
 } from "./ports/Catalog.ts";
 export { Cursors } from "./ports/Cursors.ts";
 export { Messengers, type Messenger } from "./ports/Messengers.ts";
-export { Source, type CatalogSlice, type ShowChange, type SourceShow } from "./ports/Source.ts";
+export { Source, type AirTimes, type CatalogSlice, type ShowChange, type SourceShow } from "./ports/Source.ts";
 export { claimLease, maxAttempts, Subscriptions, type PendingDelivery } from "./ports/Subscriptions.ts";
+export { withAirTimes } from "./schedule/airTimes.ts";
 export { diffReleases } from "./schedule/diff.ts";
 export { nextRelease, nextSevenDays, releasesBetween } from "./schedule/schedule.ts";
 export { syncSchedule } from "./schedule/sync.ts";

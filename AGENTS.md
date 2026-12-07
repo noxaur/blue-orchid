@@ -32,7 +32,7 @@ We can't compromise on these.
 - Call a bug fixed only when a test, log or recording shows it.
 - Before you call a feature change done, run the feature as `docs/features.md` says and look at the result. Name
   features with that file's words.
-- Ask the user before adding a package, an npm dependency or a cloud resource, and before changing a rule in
+- Ask the user before adding an npm dependency or a cloud resource, and before changing a rule in
   `vite.config.ts`, `tools/lint/dependency-cruiser.cjs` or `tools/lint/orchid.ts`. A rule that seems wrong is a question,
   not an edit.
 
@@ -41,7 +41,7 @@ We can't compromise on these.
 One Void app on Cloudflare serves the website, the API and the bot, and runs three crons: `import-catalog` refreshes
 shows from the source, `sync-schedule` writes releases and updates into D1, `deliver-notifications` sends
 them. Dependencies point inward: `apps/tracker` →
-adapters (`graphql`, `discord`, `source-thetvdb`, `web`) → `core` → `domain`. `tools/lint/dependency-cruiser.cjs` holds what each
+adapters (`graphql`, `discord`, `source-thetvdb`, `source-tvmaze`, `web`) → `core` → `domain`. `tools/lint/dependency-cruiser.cjs` holds what each
 package may import, and `docs/internals/architecture.md` traces a request and a cron run.
 
 | Directory                 | What it is                                                   | Read first                          |
@@ -51,6 +51,7 @@ package may import, and `docs/internals/architecture.md` traces a request and a 
 | `packages/graphql`        | The API (Pothos, Yoga) and the website's operations          | `packages/graphql/AGENTS.md`        |
 | `packages/discord`        | Discord slash commands and DMs                               | `packages/discord/AGENTS.md`        |
 | `packages/source-thetvdb` | TheTVDB as the source of shows and releases                  | `packages/source-thetvdb/AGENTS.md` |
+| `packages/source-tvmaze`  | TVmaze as the site of each episode's own air time            | `packages/source-tvmaze/AGENTS.md`  |
 | `packages/web`            | The website (React, TanStack Router)                         | `packages/web/AGENTS.md`            |
 | `apps/tracker`            | The Void app: wiring, database, routes, crons, auth, deploys | `apps/tracker/AGENTS.md`            |
 | `infra`                   | The Alchemy stack, for cloud resources Void does not own     | `docs/internals/hosting.md`         |

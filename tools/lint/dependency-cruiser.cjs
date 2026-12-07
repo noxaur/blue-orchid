@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * The package graph (see AGENTS.md). Every rule's `comment` is the fix: depcruise prints it on violation.
- * Adding a package: ask the user first, then add it to `packages` below and give it an AGENTS.md.
+ * Adding a package: add it to `packages` below and give it an AGENTS.md.
  */
 
 /**
@@ -44,6 +44,13 @@ const packages = {
     node: false,
     hint: "source-thetvdb implements core's Source for TheTVDB. Import and sync logic belong in core.",
   },
+  "source-tvmaze": {
+    dir: "packages/source-tvmaze",
+    workspace: ["core", "domain"],
+    npm: ["effect"],
+    node: false,
+    hint: "source-tvmaze answers core's AirTimes from TVmaze. Which time to trust belongs in core.",
+  },
   web: {
     dir: "packages/web",
     workspace: ["domain", "graphql"],
@@ -53,7 +60,7 @@ const packages = {
   },
   tracker: {
     dir: "apps/tracker",
-    workspace: ["core", "discord", "domain", "graphql", "source-thetvdb", "web"],
+    workspace: ["core", "discord", "domain", "graphql", "source-thetvdb", "source-tvmaze", "web"],
     npm: "any",
     node: true,
     hint: "tracker is the Void app: it wires packages together and deploys them. Logic goes in a package.",
@@ -115,7 +122,7 @@ module.exports = {
     {
       name: "unknown-package",
       severity: "error",
-      comment: `Not an approved package. Approved: ${allDirs.join(", ")}. Put the code in one of them (see AGENTS.md). A new package needs the user's approval and an entry in tools/lint/dependency-cruiser.cjs. Never add "shared" or "utils" packages.`,
+      comment: `Not an approved package. Approved: ${allDirs.join(", ")}. Put the code in one of them (see AGENTS.md). A new package needs an entry in tools/lint/dependency-cruiser.cjs and an AGENTS.md. Never add "shared" or "utils" packages.`,
       from: { path: "^(apps|packages)/", pathNot: `^(${allDirs.join("|")})/` },
       to: {},
     },

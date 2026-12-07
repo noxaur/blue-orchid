@@ -133,8 +133,9 @@ describe("renderReply", () => {
     expect(JSON.stringify(container)).toContain("https://anilist.co/anime/7");
   });
 
-  it("credits TheTVDB under every reply that shows catalog data, and not under errors", () => {
-    const credit = "Metadata provided by [TheTVDB](https://thetvdb.com/)";
+  it("credits TheTVDB and TVmaze under every reply that shows catalog data, and not under errors", () => {
+    const credit =
+      "Metadata provided by [TheTVDB](https://thetvdb.com/). Air times from [TVmaze](https://www.tvmaze.com/), CC BY-SA.";
     expect(JSON.stringify(renderReply(moved))).toContain(credit);
     expect(JSON.stringify(renderReply({ _tag: "Followed", show: longShow(7), next: undefined }))).toContain(credit);
     expect(JSON.stringify(renderReply({ _tag: "Trouble" }))).not.toContain(credit);
