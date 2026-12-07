@@ -95,6 +95,22 @@ describe("makeGraphQLHandler", () => {
   );
 
   it.live(
+    "checks fragments that spread each other many times, or in a cycle, without expanding them",
+    Effect.fn(function* () {
+      const api = yield* publicApi();
+      const doubling = Array.from(
+        { length: 40 },
+        (_, index) => `fragment F${index} on Query { ...F${index + 1} ... on Query { ...F${index + 1} } }`,
+      );
+      const deep = yield* api.ask(`{ ...F0 } ${doubling.join(" ")} fragment F40 on Query { viewer { id } }`);
+      expect(deep).toMatchObject({ data: { viewer: null } });
+
+      const cycle = yield* api.ask(`{ ...A } fragment A on Query { ...B } fragment B on Query { ...A }`);
+      expect(code(cycle)).toBe("GRAPHQL_VALIDATION_FAILED");
+    }),
+  );
+
+  it.live(
     "refuses updates older than 30 days and limits past 100",
     Effect.fn(function* () {
       const api = yield* publicApi();

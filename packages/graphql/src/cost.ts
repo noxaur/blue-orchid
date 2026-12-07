@@ -49,13 +49,11 @@ export const boundedStoreReads: ValidationRule = (context) => {
             ? 0
             : reads(selection.selectionSet, type, underList || isListType(unwrapped));
         found = typeof inner === "string" ? inner : inner + (storeReads.has(coordinate) ? 1 : 0);
+      } else if (selection.kind === Kind.INLINE_FRAGMENT) {
+        const condition = selection.typeCondition === undefined ? parent : typeFromAST(schema, selection.typeCondition);
+        found = isCompositeType(condition) ? reads(selection.selectionSet, condition, underList) : 0;
       } else {
-        const fragment = selection.kind === Kind.FRAGMENT_SPREAD ? fragments.get(selection.name.value) : selection;
-        const condition = fragment?.typeCondition === undefined ? parent : typeFromAST(schema, fragment.typeCondition);
-        found =
-          fragment === undefined || !isCompositeType(condition)
-            ? 0
-            : reads(fragment.selectionSet, condition, underList);
+        found = spreadReads(selection.name.value, underList);
       }
       if (typeof found === "string") {
         return found;
@@ -63,6 +61,28 @@ export const boundedStoreReads: ValidationRule = (context) => {
       total += found;
     }
     return total;
+  };
+
+  // Each fragment is walked once per list context, so fragments that spread each other many times cost no more than
+  // the document's size. A cycle counts nothing here; NoFragmentCyclesRule reports it.
+  const known = new Map<string, number | string>();
+  const active = new Set<string>();
+  const spreadReads = (name: string, underList: boolean): number | string => {
+    const key = `${name}:${underList}`;
+    const fragment = fragments.get(name);
+    const condition = fragment === undefined ? undefined : typeFromAST(schema, fragment.typeCondition);
+    if (fragment === undefined || !isCompositeType(condition) || active.has(key)) {
+      return 0;
+    }
+    const cached = known.get(key);
+    if (cached !== undefined) {
+      return cached;
+    }
+    active.add(key);
+    const found = reads(fragment.selectionSet, condition, underList);
+    active.delete(key);
+    known.set(key, found);
+    return found;
   };
 
   return {
