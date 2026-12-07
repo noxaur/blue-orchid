@@ -1,4 +1,4 @@
-import { releaseKey, SourceUnavailable } from "@blue-orchid/domain";
+import { releaseKey } from "@blue-orchid/domain";
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect, Layer, Option, Ref } from "effect";
 import { TestClock } from "effect/testing";
@@ -7,7 +7,7 @@ import { Catalog } from "../ports/Catalog.ts";
 import { Source } from "../ports/Source.ts";
 import { frieren, release } from "../testing/fixtures.ts";
 import { makeInMemory } from "../testing/InMemory.ts";
-import { fakeSource } from "../testing/source.ts";
+import { fakeAirTimes, fakeSource } from "../testing/source.ts";
 import { withAirTimes } from "./airTimes.ts";
 import { syncSchedule } from "./sync.ts";
 
@@ -43,8 +43,9 @@ describe("withAirTimes", () => {
   it.effect(
     "takes an episode's own air time when it is within a day of the source's, and the source's otherwise",
     Effect.fn(function* () {
-      const exact = withAirTimes(yield* source, () =>
-        Effect.succeed(
+      const exact = withAirTimes(
+        yield* source,
+        fakeAirTimes(
           new Map([
             // A later slot that week.
             [1, at("2026-01-09T16:30:00Z")],
@@ -72,14 +73,9 @@ describe("withAirTimes", () => {
       yield* TestClock.setTime(DateTime.toEpochMillis(monday));
       const memory = yield* makeInMemory({ shows: [frieren] });
       const down = yield* Ref.make(false);
-      const exact = withAirTimes(yield* source, () =>
-        Ref.get(down).pipe(
-          Effect.flatMap((isDown) =>
-            isDown
-              ? Effect.fail(new SourceUnavailable({ source: "tvmaze", cause: "down" }))
-              : Effect.succeed(new Map([[1, at("2026-01-09T16:30:00Z")]])),
-          ),
-        ),
+      const exact = withAirTimes(
+        yield* source,
+        fakeAirTimes(new Map([[1, at("2026-01-09T16:30:00Z")]]), Ref.get(down)),
       );
       const layer = Layer.merge(memory.layer, Layer.succeed(Source, exact));
       // Every run reloads Frieren, whichever turn of the rotation it is.
