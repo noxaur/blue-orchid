@@ -31,11 +31,14 @@ shows what Discord receives.
 
 ## API
 
-`POST /api/graphql`. The schema is `packages/graphql/src/schema.ts`; the website's operations are
+`POST /api/graphql`, public: anyone, an agent or another site, may send any operation. Each answer carries TVmaze's
+credit in `extensions.credit`. The schema is `packages/graphql/src/schema.ts`; the website's operations are
 `packages/graphql/src/operations.ts`. Check: send an operation to the running app with curl.
 
 - **`schedule`**: releases in a window of at most 31 days.
 - **`show`**: one show by id, with its releases.
+- **`shows`**: shows whose title contains the search text.
+- **`updates`**: the updates of the last 30 days, for some shows or all of them.
 - **`viewer`**: the signed-in person, or null.
 
 ## Jobs

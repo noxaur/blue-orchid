@@ -8,4 +8,4 @@ const handler = defineHandler((c) => {
   return handleGraphQL(c.req.raw, user === null ? null : { id: user.id, name: user.name });
 });
 
-export { handler as GET, handler as POST };
+export { handler as GET, handler as OPTIONS, handler as POST };
