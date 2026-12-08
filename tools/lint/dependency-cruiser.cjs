@@ -26,9 +26,9 @@ const packages = {
   graphql: {
     dir: "packages/graphql",
     workspace: ["core", "domain"],
-    npm: ["effect", "graphql", "graphql-yoga", "@pothos/core"],
+    npm: ["effect", "graphql", "graphql-yoga", "@pothos/core", "@modelcontextprotocol/sdk"],
     node: false,
-    hint: "graphql turns core's use cases into the private API. It never runs Effects: resolvers hand them to context.run, which the app supplies.",
+    hint: "graphql turns core's use cases into the public API and its MCP server. It never runs Effects: resolvers hand them to context.run, which the app supplies.",
   },
   discord: {
     dir: "packages/discord",

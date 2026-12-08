@@ -41,6 +41,12 @@ credit in `extensions.credit`. The schema is `packages/graphql/src/schema.ts`; t
 - **`updates`**: the updates of the last 30 days, for some shows or all of them.
 - **`viewer`**: the signed-in person, or null.
 
+## MCP server
+
+`POST /api/mcp`, Streamable HTTP with no session. Its tools are `schedule`, `search_shows`, `show` and `updates`,
+each one the API query of that name. Check: send `initialize`, `tools/list` and `tools/call` to the running app with
+curl, or add the URL to an MCP client.
+
 ## Jobs
 
 [Jobs](operations/jobs.md) says how to trigger one under `pnpm dev`. Check: run it twice; the second run reports no

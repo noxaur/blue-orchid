@@ -1,6 +1,6 @@
 import type { Job } from "@blue-orchid/core";
 import type { GraphQLContext, Viewer } from "@blue-orchid/graphql";
-import { makeGraphQLHandler } from "@blue-orchid/graphql";
+import { handleMcp, makeGraphQLHandler } from "@blue-orchid/graphql";
 import { Context, Effect, Layer, ManagedRuntime } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 
@@ -25,6 +25,10 @@ export const handleGraphQL = (request: Request, viewer: Viewer | null) => {
   const context: GraphQLContext = { run: (effect) => runtime.runPromise(effect), viewer };
   return graphql.fetch(request, context);
 };
+
+/** Agents call the MCP server without the website's session, so it never has a viewer. */
+export const handleMcpRequest = (request: Request) =>
+  handleMcp(request, { run: (effect) => runtime.runPromise(effect), viewer: null });
 
 const http = HttpRouter.toWebHandler(RoutesLive.pipe(Layer.provide(AppLive), Layer.provide(HttpServer.layerServices)), {
   memoMap,

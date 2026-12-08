@@ -11,6 +11,7 @@ catalog:
   "@effect/language-service": 0.87.5
   "@effect/platform-node": 4.1.2
   "@effect/vitest": 4.1.2
+  "@modelcontextprotocol/sdk": 1.32.2
   "@pothos/core": 4.16.0
   "@tailwindcss/vite": 4.3.5
   "@tanstack/react-router": 1.170.46

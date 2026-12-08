@@ -12,6 +12,7 @@
   "dependencies": {
     "@blue-orchid/core": "workspace:*",
     "@blue-orchid/domain": "workspace:*",
+    "@modelcontextprotocol/sdk": "catalog:",
     "@pothos/core": "catalog:",
     "effect": "catalog:",
     "graphql": "catalog:",
