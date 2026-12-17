@@ -14,8 +14,7 @@ Start it with `pnpm dev` and open the URL it prints.
   next two. Code: `packages/web/src/seasons/`. Check: pick each card; the posters change, and "This season" matches
   today's date where you are.
 - **Show page** (`/shows/$id`): one show with its next episode and every episode date, in the reader's zone and
-  JST. Code: `packages/web/src/show/`. Check: click a poster; it flies into the show page, and the next episode's row
-  is lit.
+  JST. Code: `packages/web/src/show/`. Check: click a poster and check that the next episode's row is lit.
 - **Search** (`/search`): shows whose title contains the text, from the header's search field. Code:
   `packages/web/src/search/`. Check: search a word in a title you see on the schedule.
 - **Time zone picker** (`?tz=Asia/Tokyo` on any page): a searchable list of every zone, which finds Tokyo by "JST".
