@@ -163,7 +163,9 @@ body {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: var(--gutter);
-  padding-bottom: 0.75rem;
+  /* Room above and below for a card that grows on hover, which the scrolling row would otherwise clip. */
+  padding-block: 1.5rem;
+  margin-block: -1.5rem -0.75rem;
   margin-inline: calc(var(--gutter) * -1);
   padding-inline: var(--gutter);
   scrollbar-width: thin;
@@ -393,9 +395,26 @@ body {
 
 /* Posters */
 
+/* On hover the whole card, poster and text, grows over its neighbours on a raised panel, after a short pause so a
+   pointer passing across a row does not set every card off. It shrinks back at once when the pointer leaves. */
 .poster-card {
+  position: relative;
+  isolation: isolate;
   display: block;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 350ms var(--ease-fluid);
+}
+
+.poster-card::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.5rem -0.75rem;
+  z-index: -1;
+  border-radius: 20px;
+  background: var(--color-raised);
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.75);
+  opacity: 0;
+  transition: opacity 250ms ease;
 }
 
 .poster {
@@ -530,19 +549,36 @@ body {
   background: var(--color-orchid);
 }
 
-@media (hover: hover) {
-  .poster-card:hover .poster {
-    transform: translateY(-4px);
-    filter: none;
+@media (hover: hover) and (pointer: fine) {
+  li:has(> .poster-card:hover) {
+    position: relative;
+    z-index: 10;
   }
 
-  .poster-card:hover img[data-loaded] {
-    transform: scale(1.06);
+  .poster-card:hover {
+    transform: scale(1.1);
+    transition-delay: 300ms;
+  }
+
+  .poster-card:hover::before {
+    opacity: 1;
+    transition-delay: 300ms;
+  }
+
+  .poster-card:hover .poster {
+    filter: none;
   }
 }
 
-.poster-card:active .poster {
+@media (prefers-reduced-motion: reduce) {
+  .poster-card:hover {
+    transform: none;
+  }
+}
+
+.poster-card:active {
   transform: scale(0.97);
+  transition-delay: 0ms;
   transition-duration: 150ms;
 }
 
@@ -735,8 +771,9 @@ body {
   object-fit: cover;
 }
 
-*,
-::before,
+/* Motion is off across the site, except the poster card's hover, which Kasper asked to grow smoothly. */
+:not(.poster-card),
+:not(.poster-card)::before,
 ::after,
 ::view-transition-group(*),
 ::view-transition-old(*),
