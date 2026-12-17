@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { DateTime } from "effect";
 
 import { countdown, formatDate, formatTime } from "../schedule/days.ts";
+import { Banner } from "../ui/Banner.tsx";
 import { formatLabel, kindLabel, seasonLabel, statusLabel } from "../ui/labels.ts";
 import { Poster } from "../ui/Poster.tsx";
 import { zoneOf } from "../zone/zones.ts";
@@ -30,8 +31,8 @@ export function ShowPage(props: { readonly show: Show; readonly timeZone: string
   const isFinale = next !== null && show.episodes !== null && next.episode === show.episodes;
 
   return (
-    <main className="page">
-      <section className="flex flex-wrap items-end gap-8 pt-6 sm:gap-14 sm:pt-10">
+    <main>
+      <Banner id={show.id} imageUrl={show.imageUrl} label={show.title}>
         <Poster
           id={show.id}
           title={show.title}
@@ -71,62 +72,64 @@ export function ShowPage(props: { readonly show: Show; readonly timeZone: string
             </Link>
           </div>
         </div>
-      </section>
+      </Banner>
 
-      <section aria-labelledby="episodes" className="mt-16 sm:mt-20">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="episodes" className="headline-s reveal">
-            Episodes
-          </h2>
-          <span className="text-sm text-muted">Times in {zone.city} and Tokyo.</span>
-        </div>
-        {releases.length === 0 ? (
-          <p className="text-muted">No episode dates yet. We add them as soon as TVmaze lists them.</p>
-        ) : (
-          <ol className="flex flex-col gap-1">
-            {releases.map((release, index) => {
-              const aired = DateTime.isLessThanOrEqualTo(release.airsAt, now);
-              const isNext = next !== null && release.episode === next.episode && release.kind === next.kind;
-              return (
-                <li
-                  key={`${release.episode}:${release.kind}:${release.region}`}
-                  className="episode reveal"
-                  data-next={isNext ? "" : undefined}
-                  data-aired={aired ? "" : undefined}
-                  style={{ "--i": Math.min(index, 14) }}
-                >
-                  <div className="text-center">
-                    <div className="episode-day">{formatDate(release.airsAt, timeZone, { day: "numeric" })}</div>
-                    <div className="label mt-1 text-[10px] text-faint">
-                      {formatDate(release.airsAt, timeZone, { month: "short" })}
+      <div className="page">
+        <section aria-labelledby="episodes" className="mt-12 sm:mt-16">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="episodes" className="headline-s reveal">
+              Episodes
+            </h2>
+            <span className="text-sm text-muted">Times in {zone.city} and Tokyo.</span>
+          </div>
+          {releases.length === 0 ? (
+            <p className="text-muted">No episode dates yet. We add them as soon as TVmaze lists them.</p>
+          ) : (
+            <ol className="flex flex-col gap-1">
+              {releases.map((release, index) => {
+                const aired = DateTime.isLessThanOrEqualTo(release.airsAt, now);
+                const isNext = next !== null && release.episode === next.episode && release.kind === next.kind;
+                return (
+                  <li
+                    key={`${release.episode}:${release.kind}:${release.region}`}
+                    className="episode reveal"
+                    data-next={isNext ? "" : undefined}
+                    data-aired={aired ? "" : undefined}
+                    style={{ "--i": Math.min(index, 14) }}
+                  >
+                    <div className="text-center">
+                      <div className="episode-day">{formatDate(release.airsAt, timeZone, { day: "numeric" })}</div>
+                      <div className="label mt-1 text-[10px] text-faint">
+                        {formatDate(release.airsAt, timeZone, { month: "short" })}
+                      </div>
                     </div>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="label text-[11px] text-faint">
-                      {formatDate(release.airsAt, timeZone, { weekday: "short" })} · {kindLabel[release.kind]}
+                    <div className="min-w-0">
+                      <div className="label text-[11px] text-faint">
+                        {formatDate(release.airsAt, timeZone, { weekday: "short" })} · {kindLabel[release.kind]}
+                      </div>
+                      <div className="episode-name mt-1 truncate">
+                        Episode {release.episode}
+                        {isFinale && isNext ? " · Finale" : ""}
+                      </div>
                     </div>
-                    <div className="episode-name mt-1 truncate">
-                      Episode {release.episode}
-                      {isFinale && isNext ? " · Finale" : ""}
+                    <div className="text-right">
+                      <div className="episode-time font-mono">{formatTime(release.airsAt, timeZone)}</div>
+                      <div className="mt-1 font-mono text-[11px] text-faint">
+                        {formatTime(release.airsAt, "Asia/Tokyo")} JST
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="episode-time font-mono">{formatTime(release.airsAt, timeZone)}</div>
-                    <div className="mt-1 font-mono text-[11px] text-faint">
-                      {formatTime(release.airsAt, "Asia/Tokyo")} JST
+                    <div className="episode-status">
+                      <span className="status-pill">
+                        {isNext ? countdown(release.airsAt, now) : aired ? "Aired" : "Upcoming"}
+                      </span>
                     </div>
-                  </div>
-                  <div className="episode-status">
-                    <span className="status-pill">
-                      {isNext ? countdown(release.airsAt, now) : aired ? "Aired" : "Upcoming"}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

@@ -8,7 +8,7 @@ declare module "react" {
 }
 
 /** A steady hue per show, so its typographic poster keeps its colour from page to page. */
-const hueOf = (id: string) =>
+export const hueOf = (id: string) =>
   Array.from({ length: id.length }, (_, index) => id.charCodeAt(index)).reduce(
     (hash, code) => (hash * 31 + code) % 360,
     7,

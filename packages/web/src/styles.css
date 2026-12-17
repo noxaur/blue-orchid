@@ -64,10 +64,6 @@ body {
   text-transform: uppercase;
 }
 
-.eyebrow {
-  color: var(--color-muted);
-}
-
 /* Layout */
 
 .page {
@@ -241,6 +237,67 @@ body {
   @apply bg-raised-2;
 }
 
+/* Banners: a full-width band with the show's poster blown up behind the page's lead. */
+body {
+  overflow-x: clip;
+}
+
+.banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 80% 0%, hsl(var(--hue) 45% 24%), transparent 70%), var(--color-ink);
+}
+
+.banner-art {
+  position: absolute;
+  inset: -12% -4% 0;
+  z-index: -1;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.banner-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.3) brightness(0.55);
+  transform: scale(1.35);
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.banner-art img[data-loaded] {
+  opacity: 1;
+}
+
+/* Fades the band into the page at its foot and behind the text on the left. */
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, transparent 45%, var(--color-ink)),
+    linear-gradient(to right, rgb(9 9 13 / 0.75), transparent 70%);
+}
+
+.banner-content {
+  @apply mx-auto flex max-w-7xl flex-wrap items-end gap-8 px-[var(--gutter)] pt-8 pb-10 sm:gap-14 sm:pt-14 sm:pb-16;
+}
+
+.banner-poster {
+  flex: none;
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.08) translate3d(-2%, 2%, 0);
+  }
+}
+
 /* Posters */
 
 .poster-card {
@@ -268,7 +325,8 @@ body {
 }
 
 .poster-l {
-  flex: 0 0 clamp(11rem, 8rem + 12vw, 16.25rem);
+  flex: none;
+  width: clamp(10rem, 7rem + 12vw, 16.25rem);
   aspect-ratio: 3 / 4;
   border-radius: 20px;
   padding: 1.5rem;
@@ -372,6 +430,10 @@ body {
 .pulse-dot {
   @apply size-1.5 rounded-full bg-[#0b0a12];
   animation: pulse 1.8s ease-in-out infinite;
+}
+
+.eyebrow .pulse-dot {
+  background: var(--color-orchid);
 }
 
 @media (hover: hover) {
@@ -535,6 +597,13 @@ body {
   }
 }
 
+@keyframes lift {
+  to {
+    transform: translateY(-48px);
+    opacity: 0.35;
+  }
+}
+
 @keyframes glass {
   to {
     background: rgb(9 9 13 / 0.72);
@@ -554,6 +623,12 @@ body {
     animation: glass linear both;
     animation-timeline: scroll();
     animation-range: 0 96px;
+  }
+
+  .banner-content {
+    animation: lift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 480px;
   }
 
   .reveal {

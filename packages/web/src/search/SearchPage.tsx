@@ -10,7 +10,7 @@ type Show = (typeof ShowsQuery.result.Type)["shows"][number];
 export function SearchPage(props: { readonly search: string; readonly shows: ReadonlyArray<Show> }) {
   return (
     <main className="page">
-      <p className="eyebrow rise pt-6 sm:pt-10">Search</p>
+      <p className="eyebrow rise pt-6 text-muted sm:pt-10">Search</p>
       <h1 className="display rise mt-4" style={{ "--i": 1 }}>
         {props.search === "" ? "Find a show" : `“${props.search}”`}
       </h1>
