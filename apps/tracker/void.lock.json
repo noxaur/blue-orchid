@@ -1,7 +1,10 @@
 {
   "version": 1,
   "source": {
-    "name": "blue-orchid"
+    "name": "blue-orchid",
+    "routes": [],
+    "workers_dev": true,
+    "preview_urls": true
   },
   "resolved": {
     "name": "blue-orchid",
@@ -14,7 +17,10 @@
         "database_id": "ba267638-e1c9-4549-a52d-5b0e296679ad",
         "migrations_dir": "./db/migrations"
       }
-    ]
+    ],
+    "routes": [],
+    "workers_dev": true,
+    "preview_urls": true
   },
-  "text": "{\n  \"name\": \"blue-orchid\",\n  \"account_id\": \"865dded96630ca6a533584a80efad356\",\n  \"compatibility_date\": \"2026-02-24\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"blue-orchid-db\",\n      \"database_id\": \"ba267638-e1c9-4549-a52d-5b0e296679ad\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ]\n}\n"
+  "text": "{\n  \"name\": \"blue-orchid\",\n  \"account_id\": \"865dded96630ca6a533584a80efad356\",\n  \"compatibility_date\": \"2026-02-24\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"blue-orchid-db\",\n      \"database_id\": \"ba267638-e1c9-4549-a52d-5b0e296679ad\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"routes\": [],\n  \"workers_dev\": true,\n  \"preview_urls\": true\n}\n"
 }
