@@ -45,6 +45,7 @@ credit in `extensions.credit`. The schema is `packages/graphql/src/schema.ts`; t
 - **`schedule`**: releases in a window of at most 31 days.
 - **`show`**: one show by id, with its releases.
 - **`shows`**: shows whose title contains the search text.
+- **`seasonShows`**: the shows that started in one season of one year, such as fall 2026, earliest first.
 - **`updates`**: the updates of the last 30 days, for some shows or all of them.
 - **`viewer`**: the signed-in person, or null.
 

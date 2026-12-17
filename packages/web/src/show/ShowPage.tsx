@@ -36,7 +36,7 @@ export function ShowPage(props: { readonly show: Show; readonly timeZone: string
 
   return (
     <main>
-      <Banner id={show.id} imageUrl={show.bannerUrl} label={show.title}>
+      <Banner id={show.id} bannerUrl={show.bannerUrl} posterUrl={show.imageUrl} label={show.title}>
         <Poster
           id={show.id}
           title={show.title}

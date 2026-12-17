@@ -1,4 +1,4 @@
-import type { Release, Show, ShowId, ShowNotFound, StoreFailed, Update } from "@blue-orchid/domain";
+import type { Release, Season, Show, ShowId, ShowNotFound, StoreFailed, Update } from "@blue-orchid/domain";
 import type { DateTime, Effect } from "effect";
 import { Context } from "effect";
 
@@ -49,6 +49,12 @@ export class Catalog extends Context.Service<
     ) => Effect.Effect<ReadonlyMap<ShowId, Release>, StoreFailed>;
     /** Shows whose title contains the text, best match first. */
     readonly searchShows: (title: string, limit: number) => Effect.Effect<ReadonlyArray<Show>, StoreFailed>;
+    /** Up to `limit` shows that started in a season, earliest start first. */
+    readonly seasonShows: (
+      season: Season,
+      year: number,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<Show>, StoreFailed>;
     /** Up to `limit` updates detected at or after `since`, about the given shows or all of them, newest first. */
     readonly recentUpdates: (
       since: DateTime.Utc,

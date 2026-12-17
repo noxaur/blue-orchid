@@ -57,10 +57,14 @@ body {
   letter-spacing: -0.02em;
 }
 
-.eyebrow,
+.eyebrow {
+  font: 600 0.9375rem / 1.3 var(--font-sans);
+  letter-spacing: -0.005em;
+}
+
 .label {
   font: 500 0.75rem / 1.3 var(--font-mono);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -257,6 +261,7 @@ body {
 }
 
 .banner-art img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -268,6 +273,14 @@ body {
 
 .banner-art img[data-loaded] {
   opacity: 1;
+}
+
+/* A poster standing in for a wide picture: sharp, across the right side, fading out to the left. */
+.banner-art-poster img {
+  width: min(100%, 52rem);
+  margin-left: auto;
+  object-position: center 25%;
+  mask-image: linear-gradient(to right, transparent, black 55%);
 }
 
 /* Fades the band into the page at its foot and behind the text on the left. */

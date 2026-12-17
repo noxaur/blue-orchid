@@ -157,6 +157,34 @@ export const ShowsQuery = {
   result: ShowsResult,
 } satisfies Operation<typeof ShowsResult.Type>;
 
+const SeasonShowsResult = Schema.Struct({
+  seasonShows: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      title: Schema.String,
+      imageUrl: Schema.NullOr(Schema.String),
+      startDate: Schema.NullOr(PartialDate),
+      status: Schema.NullOr(Status),
+    }),
+  ),
+});
+
+export const SeasonShowsQuery = {
+  name: "SeasonShows",
+  document: /* GraphQL */ `
+    query SeasonShows($season: Season!, $year: Int!) {
+      seasonShows(season: $season, year: $year) {
+        id
+        title
+        imageUrl
+        startDate
+        status
+      }
+    }
+  `,
+  result: SeasonShowsResult,
+} satisfies Operation<typeof SeasonShowsResult.Type>;
+
 const ViewerResult = Schema.Struct({
   viewer: Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String })),
 });
@@ -174,4 +202,4 @@ export const ViewerQuery = {
   result: ViewerResult,
 } satisfies Operation<typeof ViewerResult.Type>;
 
-export const operations = [ScheduleQuery, ShowQuery, ShowsQuery, ViewerQuery] as const;
+export const operations = [ScheduleQuery, ShowQuery, ShowsQuery, SeasonShowsQuery, ViewerQuery] as const;

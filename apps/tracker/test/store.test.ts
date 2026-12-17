@@ -56,6 +56,9 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     siteIds: [id, ...siteIds].map((site) => ShowId.make(site)),
   });
 
+const started = (id: string, season: "fall" | "winter", startDate: string) =>
+  showWith({ id: ShowId.make(id), title: id, season, startDate, siteIds: [ShowId.make(id)] });
+
 const announced = (id: string, iso: string) =>
   new Update({
     id: UpdateId.make(`${id}:sequel:2`),
@@ -325,6 +328,28 @@ describe("store on D1", () => {
       }).pipe(Effect.provide(store));
       expect(read.first).toEqual(pictured);
       expect(read.second.bannerUrl).toBe("https://b/2.jpg");
+    }),
+  );
+
+  it.effect(
+    "lists a season's shows, earliest start first, up to a limit",
+    Effect.fn(function* () {
+      const store = yield* localStore;
+      const titles = yield* Effect.gen(function* () {
+        const catalog = yield* Catalog;
+        yield* catalog.save({
+          shows: [
+            started("late", "fall", "2023-10-20"),
+            started("early", "fall", "2023-10-01"),
+            started("winter", "winter", "2023-01-10"),
+            started("last", "fall", "2023-12-01"),
+          ],
+          releases: [],
+          updates: [],
+        });
+        return (yield* catalog.seasonShows("fall", 2023, 2)).map((each) => each.title);
+      }).pipe(Effect.provide(store));
+      expect(titles).toEqual(["early", "late"]);
     }),
   );
 

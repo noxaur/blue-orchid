@@ -94,7 +94,7 @@ export function SchedulePage(props: {
   return (
     <main>
       {next === undefined ? null : (
-        <Banner id={next.show.id} imageUrl={next.show.bannerUrl} label="Up next">
+        <Banner id={next.show.id} bannerUrl={next.show.bannerUrl} posterUrl={next.show.imageUrl} label="Up next">
           <Link
             to="/shows/$id"
             params={{ id: next.show.id }}

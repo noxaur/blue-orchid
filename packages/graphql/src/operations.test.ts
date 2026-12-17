@@ -1,11 +1,16 @@
-import { frieren, makeInMemory, release } from "@blue-orchid/core/testing";
+import { frieren, makeInMemory, release, show } from "@blue-orchid/core/testing";
 import { describe, expect, it } from "@effect/vitest";
+import { ShowId } from "@blue-orchid/domain";
 import { DateTime, Effect, Schema } from "effect";
 import { execute, parse, validate } from "graphql";
 
 import type { GraphQLContext } from "./context.ts";
-import { operations, ScheduleQuery, ShowQuery, ShowsQuery } from "./operations.ts";
+import { operations, ScheduleQuery, SeasonShowsQuery, ShowQuery, ShowsQuery } from "./operations.ts";
 import { schema } from "./schema.ts";
+
+/** A show other than Frieren, with Frieren's details where not given. */
+const other = (id: string, fields: Parameters<typeof show>[0]) =>
+  show({ id: ShowId.make(id), siteIds: [ShowId.make(id)], ...fields });
 
 describe("operations", () => {
   for (const operation of operations) {
@@ -64,10 +69,10 @@ describe("operations", () => {
         ),
       );
       expect(answer.errors).toBeUndefined();
-      const show = (yield* Schema.decodeUnknownEffect(ShowQuery.result)(answer.data)).show;
-      expect(show?.id).toBe(frieren.id);
-      expect(show?.releases.map((row) => row.release.episode)).toEqual([1, 2]);
-      expect(DateTime.formatIso(show!.releases[0]!.endsAt!)).toBe("2026-01-09T15:24:00.000Z");
+      const found = (yield* Schema.decodeUnknownEffect(ShowQuery.result)(answer.data)).show;
+      expect(found?.id).toBe(frieren.id);
+      expect(found?.releases.map((row) => row.release.episode)).toEqual([1, 2]);
+      expect(DateTime.formatIso(found!.releases[0]!.endsAt!)).toBe("2026-01-09T15:24:00.000Z");
     }),
   );
 
@@ -90,7 +95,36 @@ describe("operations", () => {
       );
       expect(answer.errors).toBeUndefined();
       const decoded = yield* Schema.decodeUnknownEffect(ShowsQuery.result)(answer.data);
-      expect(decoded.shows.map((show) => show.title)).toEqual([frieren.title]);
+      expect(decoded.shows.map((each) => each.title)).toEqual([frieren.title]);
+    }),
+  );
+
+  it.effect(
+    "SeasonShows' result schema decodes a season's shows, earliest start first",
+    Effect.fn(function* () {
+      const memory = yield* makeInMemory({
+        shows: [
+          other("anilist:1", { title: "Later", startDate: "2023-10-20" }),
+          frieren,
+          other("anilist:2", { title: "Spring", season: "spring" }),
+        ],
+      });
+      const answer = yield* Effect.promise(() =>
+        Promise.resolve(
+          execute({
+            schema,
+            document: parse(SeasonShowsQuery.document),
+            variableValues: { season: "fall", year: 2023 },
+            contextValue: {
+              run: (effect) => Effect.runPromise(effect.pipe(Effect.provide(memory.layer))),
+              viewer: null,
+            } satisfies GraphQLContext,
+          }),
+        ),
+      );
+      expect(answer.errors).toBeUndefined();
+      const decoded = yield* Schema.decodeUnknownEffect(SeasonShowsQuery.result)(answer.data);
+      expect(decoded.seasonShows.map((each) => each.title)).toEqual([frieren.title, "Later"]);
     }),
   );
 

@@ -164,6 +164,15 @@ const makeCatalog = (db: Db) =>
           .orderBy(sql`length(${shows.title})`)
           .limit(limit),
       ).pipe(Effect.flatMap((rows) => Effect.forEach(rows, toShow))),
+    seasonShows: (season, year, limit) =>
+      query("seasonShows", () =>
+        db
+          .select({ show: shows, siteIds: siteIdsOfShow })
+          .from(shows)
+          .where(and(eq(shows.season, season), eq(shows.year, year)))
+          .orderBy(shows.startDate, shows.title)
+          .limit(limit),
+      ).pipe(Effect.flatMap((rows) => Effect.forEach(rows, toShow))),
     recentUpdates: (since, wanted, limit) =>
       // Each batch of followed shows is its own query, since D1 binds at most 100 values; the newest across all win.
       Effect.forEach(wanted === "all" ? [undefined] : chunks(wanted, maxBoundValues - 2), (batch) =>

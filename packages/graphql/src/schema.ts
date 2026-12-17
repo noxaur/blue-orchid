@@ -186,6 +186,27 @@ builder.queryType({
           }),
         ),
     }),
+    seasonShows: t.field({
+      type: [ShowRef],
+      description: `Shows that started in a season, earliest start first. At most ${maxItems}.`,
+      args: {
+        season: t.arg({ type: Season, required: true }),
+        year: t.arg.int({ required: true }),
+        limit: t.arg.int({ defaultValue: maxItems }),
+      },
+      resolve: (_, args, context) =>
+        context.run(
+          Effect.gen(function* () {
+            const limit = args.limit ?? maxItems;
+            if (limit < 1 || limit > maxItems) {
+              return yield* Effect.fail(badInput(`limit must be from 1 to ${maxItems}.`));
+            }
+            return yield* Catalog.use((catalog) => catalog.seasonShows(args.season, args.year, limit)).pipe(
+              Effect.mapError(internal),
+            );
+          }),
+        ),
+    }),
     updates: t.field({
       type: [ShowUpdateRef],
       description: `Updates the sync saw at or after since, newest first, for the given shows or all of them. since may be at most 30 days back, and showIds and limit at most ${maxItems}.`,
