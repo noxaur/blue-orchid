@@ -4,7 +4,7 @@ import { DateTime, Effect, Schema } from "effect";
 import { execute, parse, validate } from "graphql";
 
 import type { GraphQLContext } from "./context.ts";
-import { operations, ScheduleQuery, ShowQuery } from "./operations.ts";
+import { operations, ScheduleQuery, ShowQuery, ShowsQuery } from "./operations.ts";
 import { schema } from "./schema.ts";
 
 describe("operations", () => {
@@ -68,6 +68,29 @@ describe("operations", () => {
       expect(show?.id).toBe(frieren.id);
       expect(show?.releases.map((row) => row.release.episode)).toEqual([1, 2]);
       expect(DateTime.formatIso(show!.releases[0]!.endsAt!)).toBe("2026-01-09T15:24:00.000Z");
+    }),
+  );
+
+  it.effect(
+    "Shows' result schema decodes the shows a search finds",
+    Effect.fn(function* () {
+      const memory = yield* makeInMemory({ shows: [frieren] });
+      const answer = yield* Effect.promise(() =>
+        Promise.resolve(
+          execute({
+            schema,
+            document: parse(ShowsQuery.document),
+            variableValues: { search: "frie" },
+            contextValue: {
+              run: (effect) => Effect.runPromise(effect.pipe(Effect.provide(memory.layer))),
+              viewer: null,
+            } satisfies GraphQLContext,
+          }),
+        ),
+      );
+      expect(answer.errors).toBeUndefined();
+      const decoded = yield* Schema.decodeUnknownEffect(ShowsQuery.result)(answer.data);
+      expect(decoded.shows.map((show) => show.title)).toEqual([frieren.title]);
     }),
   );
 
