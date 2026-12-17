@@ -130,7 +130,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
         <footer className="mx-auto mt-24 flex max-w-7xl flex-wrap justify-between gap-4 px-[var(--gutter)] pb-12 text-sm text-faint">
           <span>Blue Orchid</span>
           <span>
-            Shows and air times from{" "}
+            Shows, air times and pictures from{" "}
             <a className="underline decoration-faint underline-offset-4 hover:text-text" href="https://www.tvmaze.com/">
               TVmaze
             </a>

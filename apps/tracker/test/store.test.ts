@@ -43,6 +43,7 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     id: ShowId.make(id),
     title: `Show ${id}`,
     imageUrl: null,
+    bannerUrl: null,
     episodes: null,
     format: null,
     status: null,
@@ -306,6 +307,24 @@ describe("store on D1", () => {
         return yield* catalog.ownersOf([ShowId.make("myanimelist:52991"), ShowId.make("syoboi:1")]);
       }).pipe(Effect.provide(store));
       expect([...owners]).toEqual([["myanimelist:52991", frieren.id]]);
+    }),
+  );
+
+  it.effect(
+    "keeps a show's poster and banner links, and a later save replaces them",
+    Effect.fn(function* () {
+      const store = yield* localStore;
+      const pictured = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/1.jpg" });
+      const moved = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/2.jpg" });
+      const read = yield* Effect.gen(function* () {
+        const catalog = yield* Catalog;
+        yield* catalog.save({ shows: [pictured], releases: [], updates: [] });
+        const first = yield* catalog.show(pictured.id);
+        yield* catalog.save({ shows: [moved], releases: [], updates: [] });
+        return { first, second: yield* catalog.show(pictured.id) };
+      }).pipe(Effect.provide(store));
+      expect(read.first).toEqual(pictured);
+      expect(read.second.bannerUrl).toBe("https://b/2.jpg");
     }),
   );
 

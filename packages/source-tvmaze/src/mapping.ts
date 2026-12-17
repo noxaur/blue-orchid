@@ -51,7 +51,9 @@ export const showOf = (show: TvmazeShow) => {
   const status = statuses.find(([name]) => name === show.status)?.[1] ?? null;
   const startDate = day.test(show.premiered ?? "") ? (show.premiered ?? null) : null;
   const endDate = status === "finished" && day.test(show.ended ?? "") ? (show.ended ?? null) : null;
-  const { episodes, seasons: announced } = show.embedded ?? {};
+  const { episodes, seasons: announced, images } = show.embedded ?? {};
+  const backgrounds = (images ?? []).filter((image) => image.type === "background");
+  const background = backgrounds.find((image) => image.main === true) ?? backgrounds[0];
   const seasonNumbers = [
     ...(episodes ?? []).map((episode) => episode.season ?? 0),
     ...(announced ?? []).map((season) => season.number ?? 0),
@@ -60,8 +62,9 @@ export const showOf = (show: TvmazeShow) => {
   return new Show({
     id: showIdOf(show.id),
     title: show.name ?? `TVmaze show ${show.id}`,
-    // TVmaze's licence covers its data, not the artwork, which belongs to its owners.
-    imageUrl: null,
+    // We link to TVmaze's copy of the artwork rather than keep one; see docs/internals/decisions.md.
+    imageUrl: show.image?.original ?? show.image?.medium ?? null,
+    bannerUrl: background?.resolutions?.original?.url ?? null,
     episodes: null,
     format: "tv",
     status,

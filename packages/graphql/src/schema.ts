@@ -39,6 +39,7 @@ ShowRef.implement({
     id: t.exposeID("id"),
     title: t.exposeString("title"),
     imageUrl: t.exposeString("imageUrl", { nullable: true }),
+    bannerUrl: t.exposeString("bannerUrl", { nullable: true }),
     episodes: t.exposeInt("episodes", { nullable: true }),
     format: t.field({ type: Format, nullable: true, resolve: (show) => show.format }),
     status: t.field({ type: Status, nullable: true, resolve: (show) => show.status }),

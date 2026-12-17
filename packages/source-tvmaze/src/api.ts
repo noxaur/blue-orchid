@@ -17,7 +17,17 @@ export type Episode = typeof Episode.Type;
 /** A season. TVmaze lists an announced season before any of its episodes. */
 const Season = Schema.Struct({ number: optional(Schema.Number) });
 
-/** A show, with its episodes and seasons where the request embeds them. */
+/** A picture's sizes. */
+const Image = Schema.Struct({ medium: optional(Schema.String), original: optional(Schema.String) });
+
+/** One of a show's pictures: a poster, banner, background or typography, and whether it is the main one of its type. */
+const ShowImage = Schema.Struct({
+  type: optional(Schema.String),
+  main: optional(Schema.Boolean),
+  resolutions: optional(Schema.Struct({ original: optional(Schema.Struct({ url: Schema.String })) })),
+});
+
+/** A show, with its episodes, seasons and pictures where the request embeds them. */
 export const Show = Schema.Struct({
   id: Schema.Number,
   name: optional(Schema.String),
@@ -28,9 +38,14 @@ export const Show = Schema.Struct({
   averageRuntime: optional(Schema.Number),
   premiered: optional(Schema.String),
   ended: optional(Schema.String),
+  image: optional(Image),
   externals: optional(Schema.Struct({ thetvdb: optional(Schema.Number) })),
   embedded: optional(
-    Schema.Struct({ episodes: optional(Schema.Array(Episode)), seasons: optional(Schema.Array(Season)) }),
+    Schema.Struct({
+      episodes: optional(Schema.Array(Episode)),
+      seasons: optional(Schema.Array(Season)),
+      images: optional(Schema.Array(ShowImage)),
+    }),
   ),
 }).pipe(Schema.encodeKeys({ embedded: "_embedded" }));
 export type Show = typeof Show.Type;

@@ -25,6 +25,7 @@ export const keepStoredIds = Effect.fn("Catalog.keepStoredIds")(function* (shows
             id,
             title: show.title,
             imageUrl: show.imageUrl,
+            bannerUrl: show.bannerUrl,
             episodes: show.episodes,
             format: show.format,
             status: show.status,

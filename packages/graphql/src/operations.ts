@@ -14,7 +14,12 @@ export interface Operation<A> {
 const ScheduleResult = Schema.Struct({
   schedule: Schema.Array(
     Schema.Struct({
-      show: Schema.Struct({ id: Schema.String, title: Schema.String, imageUrl: Schema.NullOr(Schema.String) }),
+      show: Schema.Struct({
+        id: Schema.String,
+        title: Schema.String,
+        imageUrl: Schema.NullOr(Schema.String),
+        bannerUrl: Schema.NullOr(Schema.String),
+      }),
       release: Schema.Struct({
         episode: Schema.Int,
         kind: ReleaseKind,
@@ -34,6 +39,7 @@ export const ScheduleQuery = {
           id
           title
           imageUrl
+          bannerUrl
         }
         release {
           episode
@@ -63,6 +69,7 @@ const ShowResult = Schema.Struct({
       id: Schema.String,
       title: Schema.String,
       imageUrl: Schema.NullOr(Schema.String),
+      bannerUrl: Schema.NullOr(Schema.String),
       episodes: Schema.NullOr(Schema.Int),
       format: Schema.NullOr(Format),
       status: Schema.NullOr(Status),
@@ -86,6 +93,7 @@ export const ShowQuery = {
         id
         title
         imageUrl
+        bannerUrl
         episodes
         format
         status

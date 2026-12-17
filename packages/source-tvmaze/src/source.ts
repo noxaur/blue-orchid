@@ -28,7 +28,7 @@ const tokyoDate = (at: DateTime.Utc) => DateTime.formatIso(DateTime.add(at, { ho
 
 /**
  * TVmaze as the source: anime from Japan's TV schedule, changes from /updates/shows, and one show with its episodes
- * from /shows/{id}. It needs no key. Its data is CC BY-SA and needs a visible credit to TVmaze, which lets us pass it
+ * and pictures from /shows/{id}. It needs no key. Its data is CC BY-SA and needs a visible credit to TVmaze, which lets us pass it
  * on: https://www.tvmaze.com/api
  */
 export const makeTvmazeSource = Effect.fn("Tvmaze.makeSource")(function* () {
@@ -88,6 +88,7 @@ export const makeTvmazeSource = Effect.fn("Tvmaze.makeSource")(function* () {
     return yield* get(`/shows/${tvmazeId}`, Show, [
       ["embed[]", "episodes"],
       ["embed[]", "seasons"],
+      ["embed[]", "images"],
     ]).pipe(
       Effect.map((show) => Option.some({ show: showOf(show), releases: releasesOf(show, from, to) })),
       Effect.catchIf(isGone, () => Effect.succeed(Option.none())),

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { hueOf } from "./Poster.tsx";
 
 /**
- * A full-width band behind a page's lead: the show's poster, blown up and blurred, over its tint, fading into the
- * page. Without a poster the tint alone carries it.
+ * A full-width band behind a page's lead: the show's wide picture over its tint, fading into the page. Without a
+ * picture the tint alone carries it.
  */
 export function Banner(props: {
   readonly id: string;

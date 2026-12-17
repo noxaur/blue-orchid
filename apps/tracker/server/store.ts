@@ -27,6 +27,7 @@ const showRow = (show: Show) => ({
   id: show.id,
   title: show.title,
   imageUrl: show.imageUrl,
+  bannerUrl: show.bannerUrl,
   episodes: show.episodes,
   format: show.format,
   status: show.status,
@@ -246,6 +247,7 @@ const makeCatalog = (db: Db) =>
               set: {
                 title: sql`excluded.title`,
                 imageUrl: sql`excluded.image_url`,
+                bannerUrl: sql`excluded.banner_url`,
                 episodes: sql`excluded.episodes`,
                 format: sql`excluded.format`,
                 status: sql`excluded.status`,
