@@ -7,9 +7,16 @@ you ask for a change or describe one, and run the feature itself before you call
 
 Start it with `pnpm dev` and open the URL it prints.
 
-- **This week's schedule** (`/`): every release in the next seven local days, grouped by day. Code:
-  `packages/web/src/schedule/`. Check: the page lists releases, and each day heading is a local calendar day.
-- **Time zone picker** (`/?tz=Asia/Tokyo`): shows the week in another zone. Check: change the zone, and the times
+- **This week's schedule** (`/`): every release in the next seven local days. Today and tomorrow are a poster wall,
+  the later days a sideways row each; the next episode carries a live countdown. Code: `packages/web/src/schedule/`.
+  Check: the posters show times, and each day heading is a local calendar day.
+- **Show page** (`/shows/$id`): one show with its next episode and every episode date, in the reader's zone and
+  JST. Code: `packages/web/src/show/`. Check: click a poster; it flies into the show page, and the next episode's row
+  is lit.
+- **Search** (`/search`): shows whose title contains the text, from the header's search field. Code:
+  `packages/web/src/search/`. Check: search a word in a title you see on the schedule.
+- **Time zone picker** (`?tz=Asia/Tokyo` on any page): a searchable list of every zone, which finds Tokyo by "JST".
+  The pick stays as you move between pages. Code: `packages/web/src/zone/`. Check: change the zone, and the times
   and the day each release falls on move with it.
 - **Sign in with Discord**: the header button. Needs the `AUTH_DISCORD_` values in [Discord](operations/discord.md).
   Check: the header shows "Sign out" and your name.
@@ -40,6 +47,7 @@ credit in `extensions.credit`. The schema is `packages/graphql/src/schema.ts`; t
 - **`schedule`**: releases in a window of at most 31 days.
 - **`show`**: one show by id, with its releases.
 - **`shows`**: shows whose title contains the search text.
+- **`seasonShows`**: the shows that started in one season of one year, such as fall 2026, earliest first.
 - **`updates`**: the updates of the last 30 days, for some shows or all of them.
 - **`viewer`**: the signed-in person, or null.
 

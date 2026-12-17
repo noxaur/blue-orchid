@@ -39,6 +39,7 @@ ShowRef.implement({
     id: t.exposeID("id"),
     title: t.exposeString("title"),
     imageUrl: t.exposeString("imageUrl", { nullable: true }),
+    bannerUrl: t.exposeString("bannerUrl", { nullable: true }),
     episodes: t.exposeInt("episodes", { nullable: true }),
     format: t.field({ type: Format, nullable: true, resolve: (show) => show.format }),
     status: t.field({ type: Status, nullable: true, resolve: (show) => show.status }),
@@ -180,6 +181,27 @@ builder.queryType({
               return yield* Effect.fail(badInput(`limit must be from 1 to ${maxItems}.`));
             }
             return yield* Catalog.use((catalog) => catalog.searchShows(args.search, limit)).pipe(
+              Effect.mapError(internal),
+            );
+          }),
+        ),
+    }),
+    seasonShows: t.field({
+      type: [ShowRef],
+      description: `Shows that started in a season, earliest start first. At most ${maxItems}.`,
+      args: {
+        season: t.arg({ type: Season, required: true }),
+        year: t.arg.int({ required: true }),
+        limit: t.arg.int({ defaultValue: maxItems }),
+      },
+      resolve: (_, args, context) =>
+        context.run(
+          Effect.gen(function* () {
+            const limit = args.limit ?? maxItems;
+            if (limit < 1 || limit > maxItems) {
+              return yield* Effect.fail(badInput(`limit must be from 1 to ${maxItems}.`));
+            }
+            return yield* Catalog.use((catalog) => catalog.seasonShows(args.season, args.year, limit)).pipe(
               Effect.mapError(internal),
             );
           }),

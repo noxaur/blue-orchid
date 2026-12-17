@@ -34,6 +34,7 @@ const longShow = (index: number) =>
     /** Markdown characters escape to two each, the worst case for the text limit. */
     title: `A Very Long Show Title Number ${index} `.padEnd(4000, "*_"),
     imageUrl: `https://img.anili.st/media/${index}.jpg`,
+    bannerUrl: null,
   });
 
 const shows = Array.from({ length: 60 }, (_, index) => longShow(index));

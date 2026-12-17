@@ -18,6 +18,8 @@ export class Show extends Schema.Class<Show>("Show")(
     id: ShowId,
     title: Schema.NonEmptyString,
     imageUrl: Schema.NullOr(Schema.String),
+    /** A wide picture of the show, for a banner. */
+    bannerUrl: Schema.NullOr(Schema.String),
     episodes: Schema.NullOr(Schema.Int),
     format: Schema.NullOr(Format),
     status: Schema.NullOr(Status),

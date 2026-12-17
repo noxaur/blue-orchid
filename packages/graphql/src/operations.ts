@@ -14,7 +14,12 @@ export interface Operation<A> {
 const ScheduleResult = Schema.Struct({
   schedule: Schema.Array(
     Schema.Struct({
-      show: Schema.Struct({ id: Schema.String, title: Schema.String, imageUrl: Schema.NullOr(Schema.String) }),
+      show: Schema.Struct({
+        id: Schema.String,
+        title: Schema.String,
+        imageUrl: Schema.NullOr(Schema.String),
+        bannerUrl: Schema.NullOr(Schema.String),
+      }),
       release: Schema.Struct({
         episode: Schema.Int,
         kind: ReleaseKind,
@@ -34,6 +39,7 @@ export const ScheduleQuery = {
           id
           title
           imageUrl
+          bannerUrl
         }
         release {
           episode
@@ -63,6 +69,7 @@ const ShowResult = Schema.Struct({
       id: Schema.String,
       title: Schema.String,
       imageUrl: Schema.NullOr(Schema.String),
+      bannerUrl: Schema.NullOr(Schema.String),
       episodes: Schema.NullOr(Schema.Int),
       format: Schema.NullOr(Format),
       status: Schema.NullOr(Status),
@@ -86,6 +93,7 @@ export const ShowQuery = {
         id
         title
         imageUrl
+        bannerUrl
         episodes
         format
         status
@@ -119,6 +127,64 @@ export const ShowQuery = {
   result: ShowResult,
 } satisfies Operation<typeof ShowResult.Type>;
 
+const ShowsResult = Schema.Struct({
+  shows: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      title: Schema.String,
+      imageUrl: Schema.NullOr(Schema.String),
+      season: Schema.NullOr(Season),
+      year: Schema.NullOr(Schema.Int),
+      status: Schema.NullOr(Status),
+    }),
+  ),
+});
+
+export const ShowsQuery = {
+  name: "Shows",
+  document: /* GraphQL */ `
+    query Shows($search: String!) {
+      shows(search: $search, limit: 48) {
+        id
+        title
+        imageUrl
+        season
+        year
+        status
+      }
+    }
+  `,
+  result: ShowsResult,
+} satisfies Operation<typeof ShowsResult.Type>;
+
+const SeasonShowsResult = Schema.Struct({
+  seasonShows: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      title: Schema.String,
+      imageUrl: Schema.NullOr(Schema.String),
+      startDate: Schema.NullOr(PartialDate),
+      status: Schema.NullOr(Status),
+    }),
+  ),
+});
+
+export const SeasonShowsQuery = {
+  name: "SeasonShows",
+  document: /* GraphQL */ `
+    query SeasonShows($season: Season!, $year: Int!) {
+      seasonShows(season: $season, year: $year) {
+        id
+        title
+        imageUrl
+        startDate
+        status
+      }
+    }
+  `,
+  result: SeasonShowsResult,
+} satisfies Operation<typeof SeasonShowsResult.Type>;
+
 const ViewerResult = Schema.Struct({
   viewer: Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String })),
 });
@@ -136,4 +202,4 @@ export const ViewerQuery = {
   result: ViewerResult,
 } satisfies Operation<typeof ViewerResult.Type>;
 
-export const operations = [ScheduleQuery, ShowQuery, ViewerQuery] as const;
+export const operations = [ScheduleQuery, ShowQuery, ShowsQuery, SeasonShowsQuery, ViewerQuery] as const;

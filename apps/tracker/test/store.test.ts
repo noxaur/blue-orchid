@@ -43,6 +43,7 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     id: ShowId.make(id),
     title: `Show ${id}`,
     imageUrl: null,
+    bannerUrl: null,
     episodes: null,
     format: null,
     status: null,
@@ -54,6 +55,9 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     sequelNumber: null,
     siteIds: [id, ...siteIds].map((site) => ShowId.make(site)),
   });
+
+const started = (id: string, season: "fall" | "winter", startDate: string) =>
+  showWith({ id: ShowId.make(id), title: id, season, startDate, siteIds: [ShowId.make(id)] });
 
 const announced = (id: string, iso: string) =>
   new Update({
@@ -306,6 +310,46 @@ describe("store on D1", () => {
         return yield* catalog.ownersOf([ShowId.make("myanimelist:52991"), ShowId.make("syoboi:1")]);
       }).pipe(Effect.provide(store));
       expect([...owners]).toEqual([["myanimelist:52991", frieren.id]]);
+    }),
+  );
+
+  it.effect(
+    "keeps a show's poster and banner links, and a later save replaces them",
+    Effect.fn(function* () {
+      const store = yield* localStore;
+      const pictured = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/1.jpg" });
+      const moved = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/2.jpg" });
+      const read = yield* Effect.gen(function* () {
+        const catalog = yield* Catalog;
+        yield* catalog.save({ shows: [pictured], releases: [], updates: [] });
+        const first = yield* catalog.show(pictured.id);
+        yield* catalog.save({ shows: [moved], releases: [], updates: [] });
+        return { first, second: yield* catalog.show(pictured.id) };
+      }).pipe(Effect.provide(store));
+      expect(read.first).toEqual(pictured);
+      expect(read.second.bannerUrl).toBe("https://b/2.jpg");
+    }),
+  );
+
+  it.effect(
+    "lists a season's shows, earliest start first, up to a limit",
+    Effect.fn(function* () {
+      const store = yield* localStore;
+      const titles = yield* Effect.gen(function* () {
+        const catalog = yield* Catalog;
+        yield* catalog.save({
+          shows: [
+            started("late", "fall", "2023-10-20"),
+            started("early", "fall", "2023-10-01"),
+            started("winter", "winter", "2023-01-10"),
+            started("last", "fall", "2023-12-01"),
+          ],
+          releases: [],
+          updates: [],
+        });
+        return (yield* catalog.seasonShows("fall", 2023, 2)).map((each) => each.title);
+      }).pipe(Effect.provide(store));
+      expect(titles).toEqual(["early", "late"]);
     }),
   );
 

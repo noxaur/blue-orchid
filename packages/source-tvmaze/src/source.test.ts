@@ -18,8 +18,16 @@ const frieren = {
   averageRuntime: 24,
   premiered: "2023-09-29",
   ended: null,
+  image: { medium: "https://static.tvmaze.com/m/1.jpg", original: "https://static.tvmaze.com/o/1.jpg" },
   externals: { thetvdb: 424536 },
 };
+
+/** Frieren's pictures. The main background is the banner. */
+const frierenImages = [
+  { type: "background", main: false, resolutions: { original: { url: "https://static.tvmaze.com/o/2.jpg" } } },
+  { type: "poster", main: true, resolutions: { original: { url: "https://static.tvmaze.com/o/1.jpg" } } },
+  { type: "background", main: true, resolutions: { original: { url: "https://static.tvmaze.com/o/3.jpg" } } },
+];
 
 const frierenEpisodes = [
   { type: "regular", season: 1, number: 1, airtime: "23:00", airstamp: "2023-09-29T14:00:00+00:00" },
@@ -47,7 +55,7 @@ const answer = (path: string, query: URLSearchParams): unknown => {
     // Season 3 is announced, with no episodes yet.
     const seasons = [{ number: 1 }, { number: 2 }, { number: 3 }];
     return query.getAll("embed[]").includes("seasons")
-      ? { ...frieren, _embedded: { episodes: frierenEpisodes, seasons } }
+      ? { ...frieren, _embedded: { episodes: frierenEpisodes, seasons, images: frierenImages } }
       : null;
   }
   return null;
@@ -82,7 +90,8 @@ describe("makeTvmazeSource", () => {
       expect(airing[0]).toMatchObject({
         id: "tvmaze:69956",
         title: "Frieren: Beyond Journey's End",
-        imageUrl: null,
+        imageUrl: "https://static.tvmaze.com/o/1.jpg",
+        bannerUrl: null,
         status: "airing",
         season: "fall",
         year: 2023,
@@ -112,11 +121,12 @@ describe("makeTvmazeSource", () => {
   );
 
   it.effect(
-    "loads a show with its announced seasons and its regular episodes numbered across seasons, each in the window a raw JP release",
+    "loads a show with its banner, its announced seasons and its regular episodes numbered across seasons, each in the window a raw JP release",
     Effect.fn(function* () {
       const source = yield* makeTvmazeSource().pipe(Effect.provide(tvmazeAnswering().layer));
       const loaded = Option.getOrThrow(yield* source.load(ShowId.make("tvmaze:69956"), from, to));
       expect(loaded.show.sequelNumber).toBe(3);
+      expect(loaded.show.bannerUrl).toBe("https://static.tvmaze.com/o/3.jpg");
       // Episode 2 has only a day, so it keeps its number but has no release.
       expect(loaded.releases.map((r) => [r.showId, r.episode, r.kind, r.region, DateTime.formatIso(r.airsAt)])).toEqual(
         [["tvmaze:69956", 3, "raw", "JP", "2026-11-27T14:30:00.000Z"]],

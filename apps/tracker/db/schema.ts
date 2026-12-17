@@ -5,6 +5,7 @@ export const shows = sqliteTable("shows", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   imageUrl: text("image_url"),
+  bannerUrl: text("banner_url"),
   episodes: integer("episodes"),
   format: text("format"),
   status: text("status"),

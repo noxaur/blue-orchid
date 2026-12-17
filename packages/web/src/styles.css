@@ -1,10 +1,688 @@
 @import "tailwindcss";
 @source "./";
 
+/* The look from the approved design canvas: near-black, orchid accent, open layouts with no boxed panels. */
+@theme {
+  --color-ink: #09090d;
+  --color-raised: #15141c;
+  --color-raised-2: #211f30;
+  --color-active: #2a2740;
+  --color-line: #2a2935;
+  --color-text: #e9e7f5;
+  --color-soft: #b9b6c9;
+  --color-muted: #9b98ad;
+  --color-faint: #8a8799;
+  --color-orchid: #8f86ff;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  --gutter: clamp(1rem, 4vw, 2rem);
 }
 
 body {
-  @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  @apply bg-ink font-sans text-text antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-orchid) 45%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-orchid);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Type */
+
+.display {
+  font: 800 clamp(2.5rem, 1.4rem + 4.6vw, 4.5rem) / 1 var(--font-display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.headline {
+  font: 800 clamp(1.75rem, 1.3rem + 1.8vw, 2.25rem) / 1.1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.headline-s {
+  font: 700 1.5rem / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font: 600 0.9375rem / 1.3 var(--font-sans);
+  letter-spacing: -0.005em;
+}
+
+.label {
+  font: 500 0.75rem / 1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Layout */
+
+.page {
+  @apply mx-auto max-w-7xl px-[var(--gutter)];
+}
+
+/* Sticky from tablet width up. On a phone it scrolls away, so the schedule gets the whole screen. */
+.header {
+  position: relative;
+  z-index: 30;
+}
+
+@media (min-width: 40rem) {
+  .header {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* The glass sits on a layer behind the header: a backdrop-filter on the header itself would trap the phone's
+   fixed zone sheet inside it. */
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.brand {
+  @apply flex min-h-12 items-center gap-2.5 text-lg font-extrabold tracking-tight sm:gap-3 sm:text-xl;
+  font-family: var(--font-display);
+}
+
+.brand-mark {
+  @apply flex size-10 items-center justify-center rounded-full bg-raised-2 text-orchid;
+  transition: transform 600ms var(--ease-spring);
+}
+
+.brand:hover .brand-mark {
+  transform: rotate(-14deg) scale(1.08);
+}
+
+.search-field {
+  @apply flex min-h-11 basis-full items-center gap-2 rounded-full bg-raised px-3.5 text-muted sm:ml-auto sm:basis-auto;
+  transition: box-shadow 300ms var(--ease-fluid);
+}
+
+.search-field:focus-within {
+  box-shadow: 0 0 0 2px var(--color-orchid);
+}
+
+.search-field input {
+  @apply w-full bg-transparent sm:w-[clamp(8rem,18vw,12rem)] text-sm text-text outline-none placeholder:text-faint;
+  transition: width 400ms var(--ease-fluid);
+}
+
+@media (min-width: 40rem) {
+  .search-field:focus-within input {
+    width: clamp(11rem, 26vw, 16rem);
+  }
+}
+
+/* A poster wall that reflows from two columns on a phone to eight on a wide screen. */
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(8.5rem, 7rem + 4vw, 10.5rem), 1fr));
+  gap: 1.75rem 1rem;
+}
+
+/* Later days scroll sideways, a snap per poster, so the page stays short. */
+.strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(7.5rem, 6.5rem + 3vw, 9rem);
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  padding-bottom: 0.75rem;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+.strip > li {
+  scroll-snap-align: start;
+}
+
+/* Pills */
+
+.pill {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap;
+  transition:
+    transform 400ms var(--ease-spring),
+    background-color 250ms ease,
+    box-shadow 250ms ease,
+    color 250ms ease;
+}
+
+.pill:active {
+  transform: scale(0.96);
+}
+
+.pill-raised {
+  @apply bg-raised text-text hover:bg-raised-2;
+}
+
+.pill-accent {
+  @apply bg-orchid font-semibold text-[#0b0a12];
+}
+
+.pill-accent:hover {
+  box-shadow: 0 8px 28px -8px var(--color-orchid);
+  transform: translateY(-1px);
+}
+
+.pill-line {
+  @apply font-semibold text-soft;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.pill-line:hover {
+  @apply text-text;
+  box-shadow: inset 0 0 0 1px var(--color-orchid);
+}
+
+.pill-ghost {
+  @apply text-muted hover:text-text;
+}
+
+/* Time zone picker: a popover on wide screens, a sheet from the bottom on a phone. */
+.zone-sheet {
+  @apply absolute top-[calc(100%+0.5rem)] right-0 z-40 w-[22rem] overflow-hidden rounded-2xl bg-raised;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+  transform-origin: top right;
+  animation: pop 320ms var(--ease-spring) both;
+}
+
+.zone-scrim {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .zone-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgb(0 0 0 / 0.55);
+    animation: fade-in 300ms ease both;
+  }
+
+  .zone-sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: auto;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet 380ms var(--ease-fluid) both;
+  }
+}
+
+.zone-option {
+  @apply flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left text-sm text-text;
+  transition: background-color 150ms ease;
+}
+
+.zone-option:hover,
+.zone-option[aria-pressed="true"] {
+  @apply bg-raised-2;
+}
+
+/* Banners: a full-width band with the show's poster blown up behind the page's lead. */
+body {
+  overflow-x: clip;
+}
+
+.banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 80% 0%, hsl(var(--hue) 45% 24%), transparent 70%), var(--color-ink);
+}
+
+.banner-art {
+  position: absolute;
+  inset: -12% -4% 0;
+  z-index: -1;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.banner-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  filter: brightness(0.6);
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.banner-art img[data-loaded] {
+  opacity: 1;
+}
+
+/* A poster standing in for a wide picture: sharp, across the right side, fading out to the left. */
+.banner-art-poster img {
+  width: min(100%, 52rem);
+  margin-left: auto;
+  object-position: center 25%;
+  mask-image: linear-gradient(to right, transparent, black 55%);
+}
+
+/* Fades the band into the page at its foot and behind the text on the left. */
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, transparent 45%, var(--color-ink)),
+    linear-gradient(to right, rgb(9 9 13 / 0.75), transparent 70%);
+}
+
+.banner-content {
+  @apply mx-auto flex max-w-7xl flex-wrap items-end gap-8 px-[var(--gutter)] pt-8 pb-10 sm:gap-14 sm:pt-14 sm:pb-16;
+}
+
+.banner-poster {
+  flex: none;
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.05) translate3d(-1.5%, 1.5%, 0);
+  }
+}
+
+/* Posters */
+
+.poster-card {
+  display: block;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.poster {
+  --tint: hsl(var(--hue) 38% 20%);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 2 / 3;
+  border-radius: 14px;
+  padding: 0.75rem;
+  background: var(--tint);
+  color: hsl(var(--hue) 70% 84%);
+  transition:
+    transform 550ms var(--ease-spring),
+    box-shadow 450ms var(--ease-fluid),
+    filter 400ms ease;
+}
+
+.poster-l {
+  flex: none;
+  width: clamp(10rem, 7rem + 12vw, 16.25rem);
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  padding: 1.5rem;
+}
+
+.poster[data-dim] {
+  filter: saturate(0.5) brightness(0.62);
+}
+
+.poster[data-ring] {
+  box-shadow: 0 0 0 2px var(--color-orchid);
+}
+
+.poster-initial {
+  position: absolute;
+  inset: auto auto 0.6rem 0.75rem;
+  z-index: -1;
+  font: 800 4rem / 0.85 var(--font-display);
+  letter-spacing: -0.05em;
+  opacity: 0.85;
+}
+
+.poster-s .poster-initial {
+  font-size: 3.25rem;
+}
+
+.poster-l .poster-initial {
+  font-size: clamp(5rem, 3rem + 6vw, 7.5rem);
+  inset: 1.5rem auto auto 1.5rem;
+}
+
+.poster-title {
+  position: absolute;
+  inset: auto 0.75rem 4.75rem 0.75rem;
+  z-index: -1;
+  font: 700 0.95rem / 1.15 var(--font-display);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  opacity: 0.9;
+}
+
+.poster-l .poster-title {
+  inset: auto 1.5rem 1.5rem 1.5rem;
+  font-size: 1.35rem;
+}
+
+.poster img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 600ms ease,
+    transform 900ms var(--ease-fluid);
+}
+
+.poster img[data-loaded] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.poster-overlay {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.poster:has(img[data-loaded]) .poster-overlay {
+  margin: -0.75rem;
+  padding: 0.75rem;
+  background: linear-gradient(to bottom, rgb(9 9 13 / 0.7), transparent 40%, transparent 60%, rgb(9 9 13 / 0.6));
+}
+
+.poster-time {
+  font-size: clamp(1.1rem, 0.9rem + 0.6vw, 1.375rem);
+  line-height: 1;
+  color: #f4f2ff;
+}
+
+.poster-s .poster-time {
+  font-size: 1rem;
+}
+
+.tag {
+  @apply rounded-full bg-ink/60 px-2 py-0.5 font-mono text-[10px] tracking-widest text-text uppercase;
+}
+
+.next-pill {
+  @apply inline-flex min-h-7 items-center gap-1.5 self-start rounded-full bg-orchid px-2.5 text-xs font-semibold whitespace-nowrap text-[#0b0a12];
+}
+
+.pulse-dot {
+  @apply size-1.5 rounded-full bg-[#0b0a12];
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.eyebrow .pulse-dot {
+  background: var(--color-orchid);
+}
+
+@media (hover: hover) {
+  .poster-card:hover .poster {
+    transform: translateY(-6px) rotate(-0.6deg);
+    box-shadow: 0 26px 48px -22px hsl(var(--hue) 80% 55% / 0.65);
+    filter: none;
+  }
+
+  .poster-card:hover .poster[data-ring] {
+    box-shadow:
+      0 0 0 2px var(--color-orchid),
+      0 26px 48px -22px hsl(var(--hue) 80% 55% / 0.65);
+  }
+
+  .poster-card:hover img[data-loaded] {
+    transform: scale(1.06);
+  }
+}
+
+.poster-card:active .poster {
+  transform: scale(0.97);
+  transition-duration: 150ms;
+}
+
+/* Show page episode list: one row per episode, the next one lit. */
+.episode {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  grid-template-areas: "day name time" "day status time";
+  column-gap: 1rem;
+  row-gap: 0.25rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  transition: background-color 250ms ease;
+}
+
+.episode > :nth-child(1) {
+  grid-area: day;
+}
+.episode > :nth-child(2) {
+  grid-area: name;
+}
+.episode > :nth-child(3) {
+  grid-area: time;
+}
+.episode-status {
+  grid-area: status;
+}
+
+@media (min-width: 40rem) {
+  .episode {
+    grid-template-columns: 3.5rem minmax(0, 1fr) 6rem 8rem;
+    grid-template-areas: "day name time status";
+    column-gap: 1.25rem;
+    padding: 0.75rem 1.125rem;
+  }
+
+  .episode-status {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+.episode:hover {
+  background: var(--color-raised);
+}
+
+.episode[data-next] {
+  background: #1b1928;
+}
+
+.episode-day {
+  font: 800 1.625rem / 1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.episode[data-next] .episode-day {
+  color: var(--color-orchid);
+}
+
+.episode[data-aired] .episode-day {
+  color: #5f5c70;
+}
+
+.episode-name {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.episode-time {
+  font-size: 1.0625rem;
+}
+
+.episode[data-aired] :is(.episode-name, .episode-time) {
+  color: var(--color-muted);
+}
+
+.status-pill {
+  @apply inline-flex min-h-7 items-center rounded-full px-3 text-xs font-semibold whitespace-nowrap text-soft;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.episode[data-aired] .status-pill {
+  @apply text-faint;
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+.episode[data-next] .status-pill {
+  @apply bg-orchid text-[#0b0a12];
+  box-shadow: none;
+}
+
+/* Motion. Everything here has its finished look in its own style; animations only say where it comes from. */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes lift {
+  to {
+    transform: translateY(-48px);
+    opacity: 0.35;
+  }
+}
+
+@keyframes glass {
+  to {
+    background: rgb(9 9 13 / 0.72);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+}
+
+.rise {
+  animation: rise 700ms var(--ease-fluid) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* The header turns to glass as the page scrolls under it, and later sections rise into view as they scroll in. */
+@supports (animation-timeline: scroll()) {
+  .header::before {
+    animation: glass linear both;
+    animation-timeline: scroll();
+    animation-range: 0 96px;
+  }
+
+  .banner-content {
+    animation: lift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 480px;
+  }
+
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+
+/* Page changes: the old page fades as the new one rises; a clicked poster flies into the show page's. */
+::view-transition-old(root) {
+  animation: fade-out 180ms ease both;
+}
+
+::view-transition-new(root) {
+  animation: page-in 460ms var(--ease-fluid) both;
+}
+
+::view-transition-group(poster) {
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-fluid);
+}
+
+::view-transition-old(poster),
+::view-transition-new(poster) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .header::before {
+    background: rgb(9 9 13 / 0.92);
+  }
 }

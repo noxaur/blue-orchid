@@ -1,18 +1,24 @@
-import { ViewerQuery } from "@blue-orchid/graphql/operations";
+import { ShowQuery, ShowsQuery, ViewerQuery } from "@blue-orchid/graphql/operations";
 import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
   Link,
   Outlet,
+  retainSearchParams,
   useNavigate,
 } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { query } from "./api.ts";
 import { run } from "./runtime.ts";
 import { isTimeZone, localTimeZone } from "./schedule/days.ts";
 import { loadWeek } from "./schedule/loadWeek.ts";
 import { SchedulePage } from "./schedule/SchedulePage.tsx";
+import { SearchPage } from "./search/SearchPage.tsx";
+import { ShowPage } from "./show/ShowPage.tsx";
+import { useNow } from "./ui/useNow.ts";
+import { ZonePicker } from "./zone/ZonePicker.tsx";
 
 /** Sign-in lives in the app, which owns Better Auth. The website only asks for it. */
 export interface Auth {
@@ -24,39 +30,119 @@ interface RouterContext {
   readonly auth: Auth;
 }
 
+const OrchidMark = () => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 13c-3-1-6-4-5-8 3 0 5 3 5 8z" />
+    <path d="M12 13c3-1 6-4 5-8-3 0-5 3-5 8z" />
+    <path d="M12 13c-2 2-6 3-8 1 2-3 5-3 8-1z" />
+    <path d="M12 13c2 2 6 3 8 1-2-3-5-3-8-1z" />
+    <path d="M12 13v8" />
+  </svg>
+);
+
+const SearchIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-3.5-3.5" />
+  </svg>
+);
+
+/** The time zone picker's `?tz=` stays on every link, so the reader's pick follows them from page to page. */
 const rootRoute = createRootRouteWithContext<RouterContext>()({
+  validateSearch: (search: Record<string, unknown>): { tz?: string } =>
+    typeof search["tz"] === "string" && isTimeZone(search["tz"]) ? { tz: search["tz"] } : {},
+  search: { middlewares: [retainSearchParams(["tz"])] },
   loader: () => run(query(ViewerQuery)),
   component: function Layout() {
     const { viewer } = rootRoute.useLoaderData();
     const { auth } = rootRoute.useRouteContext();
+    const { tz } = rootRoute.useSearch();
+    const navigate = useNavigate();
+    const now = useNow();
+    const [search, setSearch] = useState("");
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8">
-        <header className="mb-8 flex items-center justify-between">
-          <Link to="/" className="text-lg font-semibold">
-            Airing this week
-          </Link>
-          {viewer === null ? (
-            <button type="button" className="text-sm underline" onClick={() => void auth.signIn()}>
-              Sign in with Discord
-            </button>
-          ) : (
-            <button type="button" className="text-sm underline" onClick={() => void auth.signOut()}>
-              Sign out {viewer.name}
-            </button>
-          )}
+      <div className="min-h-dvh">
+        <header className="header">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2.5 gap-y-3 px-[var(--gutter)] py-3">
+            <Link to="/" className="brand">
+              <span className="brand-mark">
+                <OrchidMark />
+              </span>
+              Blue Orchid
+            </Link>
+            <div className="flex items-center gap-2 sm:order-last">
+              <ZonePicker
+                timeZone={tz ?? localTimeZone()}
+                localZone={localTimeZone()}
+                now={now}
+                onPick={(zone) => void navigate({ to: ".", search: (previous) => ({ ...previous, tz: zone }) })}
+              />
+              {viewer === null ? (
+                <button type="button" className="pill pill-accent" onClick={() => void auth.signIn()}>
+                  Sign in<span className="hidden md:inline">&nbsp;with Discord</span>
+                </button>
+              ) : (
+                <button type="button" className="pill pill-ghost" onClick={() => void auth.signOut()}>
+                  Sign out<span className="hidden md:inline">&nbsp;{viewer.name}</span>
+                </button>
+              )}
+            </div>
+            <form
+              role="search"
+              className="search-field"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void navigate({ to: "/search", search: (previous) => ({ ...previous, q: search.trim() }) });
+              }}
+            >
+              <SearchIcon />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search shows"
+                aria-label="Search shows"
+              />
+            </form>
+          </div>
         </header>
         <Outlet />
         {/* TVmaze's CC BY-SA asks for this credit, with a link, wherever its data is shown. */}
-        <footer className="mt-12 text-xs text-zinc-500">
-          Shows and air times from{" "}
-          <a className="underline" href="https://www.tvmaze.com/">
-            TVmaze
-          </a>
-          , under{" "}
-          <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">
-            CC BY-SA
-          </a>
-          .
+        <footer className="mx-auto mt-24 flex max-w-7xl flex-wrap justify-between gap-4 px-[var(--gutter)] pb-12 text-sm text-faint">
+          <span>Blue Orchid</span>
+          <span>
+            Shows, air times and pictures from{" "}
+            <a className="underline decoration-faint underline-offset-4 hover:text-text" href="https://www.tvmaze.com/">
+              TVmaze
+            </a>
+            , under{" "}
+            <a
+              className="underline decoration-faint underline-offset-4 hover:text-text"
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >
+              CC BY-SA
+            </a>
+            .
+          </span>
         </footer>
       </div>
     );
@@ -66,37 +152,62 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const scheduleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  validateSearch: (search: Record<string, unknown>): { tz?: string } =>
-    typeof search["tz"] === "string" && isTimeZone(search["tz"]) ? { tz: search["tz"] } : {},
   loaderDeps: ({ search }) => ({ timeZone: search.tz ?? localTimeZone() }),
   loader: ({ deps }) => run(loadWeek(deps.timeZone)).then((rows) => ({ rows, timeZone: deps.timeZone })),
   component: function Schedule() {
     const { rows, timeZone } = scheduleRoute.useLoaderData();
-    const navigate = useNavigate({ from: "/" });
-    return (
-      <main>
-        <label className="mb-6 flex items-center gap-2 text-sm text-zinc-500">
-          Times in
-          <select
-            className="rounded border border-zinc-300 bg-transparent px-2 py-1 dark:border-zinc-700"
-            value={timeZone}
-            onChange={(event) => void navigate({ search: { tz: event.target.value } })}
-          >
-            {Intl.supportedValuesOf("timeZone").map((zone) => (
-              <option key={zone}>{zone}</option>
-            ))}
-          </select>
-        </label>
-        <SchedulePage rows={rows} timeZone={timeZone} />
-      </main>
-    );
+    return <SchedulePage rows={rows} timeZone={timeZone} now={useNow()} />;
+  },
+});
+
+const showRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/shows/$id",
+  loader: ({ params }) => run(query(ShowQuery, { id: params.id })),
+  component: function Show() {
+    const { show } = showRoute.useLoaderData();
+    const { tz } = rootRoute.useSearch();
+    const now = useNow();
+    if (show === null) {
+      return (
+        <main className="page pt-10">
+          <h1 className="display rise">No such show</h1>
+          <p className="rise mt-4 text-soft" style={{ "--i": 1 }}>
+            We have no show with that id.{" "}
+            <Link to="/" className="text-orchid underline underline-offset-4">
+              See this week
+            </Link>
+            .
+          </p>
+        </main>
+      );
+    }
+    return <ShowPage show={show} timeZone={tz ?? localTimeZone()} now={now} />;
+  },
+});
+
+const searchRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/search",
+  validateSearch: (search: Record<string, unknown>): { q?: string } =>
+    typeof search["q"] === "string" ? { q: search["q"] } : {},
+  loaderDeps: ({ search }) => ({ search: search.q?.trim() ?? "" }),
+  loader: ({ deps }) =>
+    deps.search === ""
+      ? Promise.resolve({ search: "", shows: [] })
+      : run(query(ShowsQuery, { search: deps.search })).then(({ shows }) => ({ search: deps.search, shows })),
+  component: function Search() {
+    const { search, shows } = searchRoute.useLoaderData();
+    return <SearchPage search={search} shows={shows} />;
   },
 });
 
 /** Every page. Add a route here and the router's types follow. */
-const routeTree = rootRoute.addChildren([scheduleRoute]);
+const routeTree = rootRoute.addChildren([scheduleRoute, showRoute, searchRoute]);
 
-export const makeRouter = (auth: Auth) => createRouter({ routeTree, context: { auth } });
+/** Page changes run as view transitions: the stylesheet fades pages and morphs a poster into the show page's. */
+export const makeRouter = (auth: Auth) =>
+  createRouter({ routeTree, context: { auth }, defaultViewTransition: true, defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {
   interface Register {

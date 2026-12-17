@@ -117,6 +117,15 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
           [...byId.values()].filter((show) => show.title.toLowerCase().includes(title.toLowerCase())).slice(0, limit),
         ),
       ),
+    seasonShows: (season, year, limit) =>
+      Ref.get(shows).pipe(
+        Effect.map((byId) =>
+          [...byId.values()]
+            .filter((show) => show.season === season && show.year === year)
+            .toSorted((a, b) => (a.startDate ?? "").localeCompare(b.startDate ?? "") || a.title.localeCompare(b.title))
+            .slice(0, limit),
+        ),
+      ),
     recentUpdates: Effect.fn("InMemory.recentUpdates")(function* (since, wanted, limit) {
       const byId = yield* Ref.get(shows);
       return [...(yield* Ref.get(updates)).values()]
@@ -160,6 +169,7 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
                   id: stored.id,
                   title: stored.title,
                   imageUrl: stored.imageUrl,
+                  bannerUrl: stored.bannerUrl,
                   episodes: stored.episodes,
                   format: stored.format,
                   status: stored.status,

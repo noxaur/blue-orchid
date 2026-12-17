@@ -27,5 +27,7 @@ to be caught before it reaches us.
 passing data on, which rules out the public API, the MCP server and other bots, and it gives one air time per
 series. TVmaze needs no key, gives each episode's own air time, and is CC BY-SA, so every surface may pass its data
 on with a credit and a link. It cannot list shows by year, so the catalog holds the anime that Japan's TV schedule
-lists, and finds the rest when they air again. Its artwork belongs to its owners, so shows have no images.
+lists, and finds the rest when they air again. Its artwork belongs to its owners, so we store only links to
+TVmaze's copies of a show's poster and main background, never the pictures, and every page that shows them
+carries the TVmaze credit (Kasper chose this on 2026-12-17).
 Kitsu gives no air times; AnimeSchedule.net needs an app token and permission for commercial use.
