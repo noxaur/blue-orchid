@@ -1,4 +1,11 @@
-import { ShowQuery, ShowsQuery, ViewerQuery } from "@blue-orchid/graphql/operations";
+import {
+  FollowMutation,
+  SeasonShowsQuery,
+  ShowQuery,
+  ShowsQuery,
+  UnfollowMutation,
+  ViewerQuery,
+} from "@blue-orchid/graphql/operations";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -7,16 +14,22 @@ import {
   Outlet,
   retainSearchParams,
   useNavigate,
+  useRouter,
 } from "@tanstack/react-router";
+import { DateTime } from "effect";
 import { useState } from "react";
 
 import { query } from "./api.ts";
+import { FollowingPage } from "./follows/FollowingPage.tsx";
 import { run } from "./runtime.ts";
 import { isTimeZone, localTimeZone } from "./schedule/days.ts";
 import { loadWeek } from "./schedule/loadWeek.ts";
 import { SchedulePage } from "./schedule/SchedulePage.tsx";
+import { seasonAt, seasons } from "./seasons/seasons.ts";
+import { SeasonsPage } from "./seasons/SeasonsPage.tsx";
 import { SearchPage } from "./search/SearchPage.tsx";
 import { ShowPage } from "./show/ShowPage.tsx";
+import type { Follows } from "./ui/FollowButton.tsx";
 import { useNow } from "./ui/useNow.ts";
 import { ZonePicker } from "./zone/ZonePicker.tsx";
 
@@ -82,14 +95,25 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     return (
       <div className="min-h-dvh">
         <header className="header">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2.5 gap-y-3 px-[var(--gutter)] py-3">
-            <Link to="/" className="brand">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-3 px-[var(--gutter)] py-3 sm:gap-x-6">
+            <Link to="/" className="brand order-1">
               <span className="brand-mark">
                 <OrchidMark />
               </span>
               Blue Orchid
             </Link>
-            <div className="flex items-center gap-2 sm:order-last">
+            <nav aria-label="Main" className="nav order-3 sm:order-2">
+              <Link to="/" activeOptions={{ exact: true, includeSearch: false }}>
+                Home
+              </Link>
+              <Link to="/seasons" activeOptions={{ includeSearch: false }}>
+                Seasons
+              </Link>
+              <Link to="/following" activeOptions={{ includeSearch: false }}>
+                Following
+              </Link>
+            </nav>
+            <div className="order-2 ml-auto flex items-center gap-2 sm:order-4 sm:ml-0">
               <ZonePicker
                 timeZone={tz ?? localTimeZone()}
                 localZone={localTimeZone()}
@@ -108,7 +132,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
             </div>
             <form
               role="search"
-              className="search-field"
+              className="search-field order-4 sm:order-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void navigate({ to: "/search", search: (previous) => ({ ...previous, q: search.trim() }) });
@@ -149,6 +173,23 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   },
 });
 
+/** Follow state for the page: who is signed in, what they follow, and how to change it. */
+const useFollows = (): Follows => {
+  const { viewer } = rootRoute.useLoaderData();
+  const { auth } = rootRoute.useRouteContext();
+  const router = useRouter();
+  const ids = new Set(viewer?.following.map((row) => row.show.id));
+  return {
+    signedIn: viewer !== null,
+    isFollowing: (showId) => ids.has(showId),
+    set: (showId, follow) =>
+      (follow ? run(query(FollowMutation, { showId })) : run(query(UnfollowMutation, { showId }))).then(() =>
+        router.invalidate(),
+      ),
+    signIn: auth.signIn,
+  };
+};
+
 const scheduleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -156,7 +197,8 @@ const scheduleRoute = createRoute({
   loader: ({ deps }) => run(loadWeek(deps.timeZone)).then((rows) => ({ rows, timeZone: deps.timeZone })),
   component: function Schedule() {
     const { rows, timeZone } = scheduleRoute.useLoaderData();
-    return <SchedulePage rows={rows} timeZone={timeZone} now={useNow()} />;
+    const { viewer } = rootRoute.useLoaderData();
+    return <SchedulePage rows={rows} timeZone={timeZone} now={useNow()} following={viewer?.following ?? null} />;
   },
 });
 
@@ -168,6 +210,7 @@ const showRoute = createRoute({
     const { show } = showRoute.useLoaderData();
     const { tz } = rootRoute.useSearch();
     const now = useNow();
+    const follows = useFollows();
     if (show === null) {
       return (
         <main className="page pt-10">
@@ -182,7 +225,7 @@ const showRoute = createRoute({
         </main>
       );
     }
-    return <ShowPage show={show} timeZone={tz ?? localTimeZone()} now={now} />;
+    return <ShowPage show={show} timeZone={tz ?? localTimeZone()} now={now} follows={follows} />;
   },
 });
 
@@ -202,8 +245,50 @@ const searchRoute = createRoute({
   },
 });
 
+const seasonsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/seasons",
+  validateSearch: (search: Record<string, unknown>): { season?: (typeof seasons)[number]; year?: number } => {
+    const season = seasons.find((each) => each === search["season"]);
+    const year = search["year"];
+    return season !== undefined && typeof year === "number" && Number.isInteger(year) ? { season, year } : {};
+  },
+  loaderDeps: ({ search }) => ({ season: search.season, year: search.year, timeZone: search.tz ?? localTimeZone() }),
+  loader: ({ deps }) => {
+    const current = seasonAt(DateTime.nowUnsafe(), deps.timeZone);
+    const picked =
+      deps.season === undefined || deps.year === undefined ? current : { season: deps.season, year: deps.year };
+    return run(query(SeasonShowsQuery, { season: picked.season, year: picked.year })).then(({ seasonShows }) => ({
+      current,
+      picked,
+      shows: seasonShows,
+    }));
+  },
+  component: function Seasons() {
+    const { current, picked, shows } = seasonsRoute.useLoaderData();
+    return <SeasonsPage current={current} picked={picked} shows={shows} />;
+  },
+});
+
+const followingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/following",
+  component: function Following() {
+    const { viewer } = rootRoute.useLoaderData();
+    const { tz } = rootRoute.useSearch();
+    return (
+      <FollowingPage
+        following={viewer?.following ?? null}
+        timeZone={tz ?? localTimeZone()}
+        now={useNow()}
+        follows={useFollows()}
+      />
+    );
+  },
+});
+
 /** Every page. Add a route here and the router's types follow. */
-const routeTree = rootRoute.addChildren([scheduleRoute, showRoute, searchRoute]);
+const routeTree = rootRoute.addChildren([scheduleRoute, showRoute, searchRoute, seasonsRoute, followingRoute]);
 
 /** Page changes run as view transitions: the stylesheet fades pages and morphs a poster into the show page's. */
 export const makeRouter = (auth: Auth) =>

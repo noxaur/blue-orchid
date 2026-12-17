@@ -27,6 +27,7 @@ const showRow = (show: Show) => ({
   id: show.id,
   title: show.title,
   imageUrl: show.imageUrl,
+  thumbnailUrl: show.thumbnailUrl,
   bannerUrl: show.bannerUrl,
   episodes: show.episodes,
   format: show.format,
@@ -256,6 +257,7 @@ const makeCatalog = (db: Db) =>
               set: {
                 title: sql`excluded.title`,
                 imageUrl: sql`excluded.image_url`,
+                thumbnailUrl: sql`excluded.thumbnail_url`,
                 bannerUrl: sql`excluded.banner_url`,
                 episodes: sql`excluded.episodes`,
                 format: sql`excluded.format`,
@@ -286,7 +288,13 @@ const makeCatalog = (db: Db) =>
           db
             .insert(shows)
             .values([...batch])
-            .onConflictDoNothing(),
+            .onConflictDoUpdate({
+              target: shows.id,
+              set: {
+                imageUrl: sql`coalesce(${shows.imageUrl}, excluded.image_url)`,
+                thumbnailUrl: sql`coalesce(${shows.thumbnailUrl}, excluded.thumbnail_url)`,
+              },
+            }),
         ),
         ...insertBatches(
           (changes.showsIfMissing ?? []).flatMap((show) => show.siteIds.map((siteId) => ({ siteId, showId: show.id }))),

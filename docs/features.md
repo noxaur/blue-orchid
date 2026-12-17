@@ -7,9 +7,12 @@ you ask for a change or describe one, and run the feature itself before you call
 
 Start it with `pnpm dev` and open the URL it prints.
 
-- **This week's schedule** (`/`): every release in the next seven local days. Today and tomorrow are a poster wall,
-  the later days a sideways row each; the next episode carries a live countdown. Code: `packages/web/src/schedule/`.
-  Check: the posters show times, and each day heading is a local calendar day.
+- **This week's schedule** (`/`, Home): the next episode of each show as big cards with countdowns, then every
+  release in the next seven local days. Today and tomorrow are a poster wall, the later days a sideways row each.
+  Code: `packages/web/src/schedule/`. Check: the posters show times, and each day heading is a local calendar day.
+- **Seasons** (`/seasons`): the shows that started in a season, picked from cards for last season, this one and the
+  next two. Code: `packages/web/src/seasons/`. Check: pick each card; the posters change, and "This season" matches
+  today's date where you are.
 - **Show page** (`/shows/$id`): one show with its next episode and every episode date, in the reader's zone and
   JST. Code: `packages/web/src/show/`. Check: click a poster; it flies into the show page, and the next episode's row
   is lit.
@@ -18,6 +21,10 @@ Start it with `pnpm dev` and open the URL it prints.
 - **Time zone picker** (`?tz=Asia/Tokyo` on any page): a searchable list of every zone, which finds Tokyo by "JST".
   The pick stays as you move between pages. Code: `packages/web/src/zone/`. Check: change the zone, and the times
   and the day each release falls on move with it.
+- **Following** (`/following`): the shows the signed-in person follows, the same list the Discord bot uses, each
+  with its next episode. A show page's Follow button adds to it, and Home opens with these as "Your shows". Code:
+  `packages/web/src/follows/`. Check: sign in, follow a show, and see it on Following, on Home and in the bot's
+  `/following`.
 - **Sign in with Discord**: the header button. Needs the `AUTH_DISCORD_` values in [Discord](operations/discord.md).
   Check: the header shows "Sign out" and your name.
 
@@ -49,7 +56,9 @@ credit in `extensions.credit`. The schema is `packages/graphql/src/schema.ts`; t
 - **`shows`**: shows whose title contains the search text.
 - **`seasonShows`**: the shows that started in one season of one year, such as fall 2026, earliest first.
 - **`updates`**: the updates of the last 30 days, for some shows or all of them.
-- **`viewer`**: the signed-in person, or null.
+- **`viewer`**: the signed-in person, or null, with the shows they follow.
+- **`follow`** and **`unfollow`**: mutations that change the signed-in person's follows; signed out, they answer
+  `UNAUTHENTICATED`.
 
 ## MCP server
 

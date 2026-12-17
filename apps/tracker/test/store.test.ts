@@ -43,6 +43,7 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     id: ShowId.make(id),
     title: `Show ${id}`,
     imageUrl: null,
+    thumbnailUrl: null,
     bannerUrl: null,
     episodes: null,
     format: null,
@@ -58,6 +59,15 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
 
 const started = (id: string, season: "fall" | "winter", startDate: string) =>
   showWith({ id: ShowId.make(id), title: id, season, startDate, siteIds: [ShowId.make(id)] });
+
+/** A show as a listing names it, with its poster. */
+const listed = (id: string) =>
+  showWith({
+    id: ShowId.make(id),
+    siteIds: [ShowId.make(id)],
+    imageUrl: `https://p/${id}.jpg`,
+    thumbnailUrl: `https://t/${id}.jpg`,
+  });
 
 const announced = (id: string, iso: string) =>
   new Update({
@@ -317,8 +327,16 @@ describe("store on D1", () => {
     "keeps a show's poster and banner links, and a later save replaces them",
     Effect.fn(function* () {
       const store = yield* localStore;
-      const pictured = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/1.jpg" });
-      const moved = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/2.jpg" });
+      const pictured = showWith({
+        imageUrl: "https://p/1.jpg",
+        thumbnailUrl: "https://t/1.jpg",
+        bannerUrl: "https://b/1.jpg",
+      });
+      const moved = showWith({
+        imageUrl: "https://p/1.jpg",
+        thumbnailUrl: "https://t/1.jpg",
+        bannerUrl: "https://b/2.jpg",
+      });
       const read = yield* Effect.gen(function* () {
         const catalog = yield* Catalog;
         yield* catalog.save({ shows: [pictured], releases: [], updates: [] });
@@ -370,6 +388,40 @@ describe("store on D1", () => {
       }).pipe(Effect.provide(store));
       expect(found.known).toEqual(frieren);
       expect(found.added.title).toBe("Show syoboi:6000");
+    }),
+  );
+
+  it.effect(
+    "gives a known show a listing's poster only when it has none",
+    Effect.fn(function* () {
+      const store = yield* localStore;
+      const posters = yield* Effect.gen(function* () {
+        const catalog = yield* Catalog;
+        yield* catalog.save({
+          shows: [show("tvmaze:1"), started("tvmaze:2", "fall", "2023-10-01")],
+          releases: [],
+          updates: [],
+        });
+        yield* catalog.save({
+          shows: [],
+          showsIfMissing: [
+            showWith({ id: ShowId.make("tvmaze:2"), siteIds: [ShowId.make("tvmaze:2")], imageUrl: "https://p/2a.jpg" }),
+          ],
+          releases: [],
+          updates: [],
+        });
+        yield* catalog.save({
+          shows: [],
+          showsIfMissing: [listed("tvmaze:1"), listed("tvmaze:2")],
+          releases: [],
+          updates: [],
+        });
+        const one = yield* catalog.show(ShowId.make("tvmaze:1"));
+        const two = yield* catalog.show(ShowId.make("tvmaze:2"));
+        return { one: [one.imageUrl, one.thumbnailUrl, one.title], two: [two.imageUrl, two.thumbnailUrl] };
+      }).pipe(Effect.provide(store));
+      expect(posters.one).toEqual(["https://p/tvmaze:1.jpg", "https://t/tvmaze:1.jpg", "Show tvmaze:1"]);
+      expect(posters.two).toEqual(["https://p/2a.jpg", "https://t/tvmaze:2.jpg"]);
     }),
   );
 

@@ -1,13 +1,16 @@
-import type { Catalog } from "@blue-orchid/core";
+import type { Catalog, Subscriptions } from "@blue-orchid/core";
+import type { ChatIdentity } from "@blue-orchid/domain";
 import type { Effect } from "effect";
 import type { GraphQLError } from "graphql";
 
-export type GraphQLServices = Catalog;
+export type GraphQLServices = Catalog | Subscriptions;
 
 /** The signed-in website user, from Better Auth. Bots never reach GraphQL. */
 export interface Viewer {
   readonly id: string;
   readonly name: string;
+  /** The Discord account they signed in with, so the website and the bot share one list of follows. */
+  readonly identity: ChatIdentity;
 }
 
 /**

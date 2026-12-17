@@ -158,7 +158,7 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
         const next = new Map([...byId, ...changes.shows.map((show) => [show.id, show] as const)]);
         for (const show of changes.showsIfMissing ?? []) {
           const stored = next.get(show.id);
-          // Like the database: a known show keeps its details and gains only the site ids nobody has yet.
+          // Like the database: a known show keeps its details, gains the site ids nobody has yet, and a poster if it lacks one.
           const owned = new Set([...next.values()].flatMap((each) => each.siteIds));
           const added = show.siteIds.filter((siteId) => !owned.has(siteId));
           next.set(
@@ -168,7 +168,8 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
               : new Show({
                   id: stored.id,
                   title: stored.title,
-                  imageUrl: stored.imageUrl,
+                  imageUrl: stored.imageUrl ?? show.imageUrl,
+                  thumbnailUrl: stored.thumbnailUrl ?? show.thumbnailUrl,
                   bannerUrl: stored.bannerUrl,
                   episodes: stored.episodes,
                   format: stored.format,

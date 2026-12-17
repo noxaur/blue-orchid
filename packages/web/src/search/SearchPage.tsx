@@ -25,7 +25,7 @@ export function SearchPage(props: { readonly search: string; readonly shows: Rea
         {props.shows.map((show, index) => (
           <li key={show.id} className="rise min-w-0" style={{ "--i": Math.min(index + 3, 14) }}>
             <Link to="/shows/$id" params={{ id: show.id }} className="poster-card" onClick={morphPoster}>
-              <Poster id={show.id} title={show.title} imageUrl={show.imageUrl} size="m" />
+              <Poster id={show.id} title={show.title} imageUrl={show.thumbnailUrl} size="m" />
               <span className="mt-2.5 line-clamp-2 text-sm leading-snug font-semibold">{show.title}</span>
               <span className="mt-0.5 block text-xs text-muted">
                 {[

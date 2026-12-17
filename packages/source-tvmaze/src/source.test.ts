@@ -91,6 +91,7 @@ describe("makeTvmazeSource", () => {
         id: "tvmaze:69956",
         title: "Frieren: Beyond Journey's End",
         imageUrl: "https://static.tvmaze.com/o/1.jpg",
+        thumbnailUrl: "https://static.tvmaze.com/m/1.jpg",
         bannerUrl: null,
         status: "airing",
         season: "fall",

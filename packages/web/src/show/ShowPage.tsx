@@ -4,6 +4,8 @@ import { DateTime } from "effect";
 
 import { countdown, formatDate, formatTime } from "../schedule/days.ts";
 import { Banner } from "../ui/Banner.tsx";
+import type { Follows } from "../ui/FollowButton.tsx";
+import { FollowButton } from "../ui/FollowButton.tsx";
 import { formatLabel, kindLabel, seasonLabel, statusLabel } from "../ui/labels.ts";
 import { Poster } from "../ui/Poster.tsx";
 import { zoneOf } from "../zone/zones.ts";
@@ -15,7 +17,12 @@ const tvmazePage = (show: Show) => {
   return id === undefined ? "https://www.tvmaze.com/" : `https://www.tvmaze.com/shows/${id}`;
 };
 
-export function ShowPage(props: { readonly show: Show; readonly timeZone: string; readonly now: DateTime.Utc }) {
+export function ShowPage(props: {
+  readonly show: Show;
+  readonly timeZone: string;
+  readonly now: DateTime.Utc;
+  readonly follows: Follows;
+}) {
   const { show, timeZone, now } = props;
   const zone = zoneOf(timeZone, now);
   const releases = show.releases.map((row) => row.release);
@@ -68,6 +75,7 @@ export function ShowPage(props: { readonly show: Show; readonly timeZone: string
             </p>
           )}
           <div className="rise mt-7 flex flex-wrap gap-3" style={{ "--i": 4 }}>
+            <FollowButton showId={show.id} follows={props.follows} />
             <a className="pill pill-line" href={tvmazePage(show)}>
               More on TVmaze
             </a>

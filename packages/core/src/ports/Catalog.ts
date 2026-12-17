@@ -21,7 +21,10 @@ export interface StoredRelease {
 
 export interface CatalogChanges {
   readonly shows: ReadonlyArray<Show>;
-  /** Shows a listing names: stored only when the catalog lacks them, so they never overwrite a loaded show. */
+  /**
+   * Shows a listing names: stored only when the catalog lacks them, so they never overwrite a loaded show. A known
+   * show without a poster takes the listing's.
+   */
   readonly showsIfMissing?: ReadonlyArray<Show>;
   /** Only releases that are new or moved, each with its new revision. */
   readonly releases: ReadonlyArray<StoredRelease>;

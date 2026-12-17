@@ -7,6 +7,8 @@ const storeReads = new Set([
   "Query.show",
   "Query.shows",
   "Query.updates",
+  "Query.seasonShows",
+  "Viewer.following",
   "Show.releases",
   "Show.nextRelease",
 ]);

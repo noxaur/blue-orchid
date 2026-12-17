@@ -1,11 +1,22 @@
 import { frieren, makeInMemory, release, show } from "@blue-orchid/core/testing";
 import { describe, expect, it } from "@effect/vitest";
-import { ShowId } from "@blue-orchid/domain";
+import { ChatIdentity, ShowId } from "@blue-orchid/domain";
 import { DateTime, Effect, Schema } from "effect";
-import { execute, parse, validate } from "graphql";
+import { execute, parse, specifiedRules, validate } from "graphql";
+
+import { boundedStoreReads } from "./cost.ts";
 
 import type { GraphQLContext } from "./context.ts";
-import { operations, ScheduleQuery, SeasonShowsQuery, ShowQuery, ShowsQuery } from "./operations.ts";
+import {
+  FollowMutation,
+  operations,
+  ScheduleQuery,
+  SeasonShowsQuery,
+  ShowQuery,
+  ShowsQuery,
+  UnfollowMutation,
+  ViewerQuery,
+} from "./operations.ts";
 import { schema } from "./schema.ts";
 
 /** A show other than Frieren, with Frieren's details where not given. */
@@ -14,8 +25,12 @@ const other = (id: string, fields: Parameters<typeof show>[0]) =>
 
 describe("operations", () => {
   for (const operation of operations) {
-    it(`${operation.name} is valid against the schema`, () => {
-      expect(validate(schema, parse(operation.document)).map((error) => error.message)).toEqual([]);
+    it(`${operation.name} is valid against the schema and within the API's store reads`, () => {
+      expect(
+        validate(schema, parse(operation.document), [...specifiedRules, boundedStoreReads]).map(
+          (error) => error.message,
+        ),
+      ).toEqual([]);
     });
   }
 
@@ -125,6 +140,55 @@ describe("operations", () => {
       expect(answer.errors).toBeUndefined();
       const decoded = yield* Schema.decodeUnknownEffect(SeasonShowsQuery.result)(answer.data);
       expect(decoded.seasonShows.map((each) => each.title)).toEqual([frieren.title, "Later"]);
+    }),
+  );
+
+  it.effect(
+    "Follow and Unfollow change the viewer's follows, which Viewer lists with each next episode, and need a viewer",
+    Effect.fn(function* () {
+      // Far ahead, so it is still the next episode whenever the test runs.
+      const memory = yield* makeInMemory({
+        shows: [frieren],
+        releases: [release({ airsAt: DateTime.makeUnsafe("2999-01-01T00:00:00Z") })],
+      });
+      const viewer = {
+        id: "user-1",
+        name: "Kasper",
+        identity: new ChatIdentity({ platform: "discord", userId: "1001" }),
+      };
+      const send = (document: string, viewerValue: typeof viewer | null, variableValues = {}) =>
+        Effect.promise(() =>
+          Promise.resolve(
+            execute({
+              schema,
+              document: parse(document),
+              variableValues,
+              contextValue: {
+                run: (effect) => Effect.runPromise(effect.pipe(Effect.provide(memory.layer))),
+                viewer: viewerValue,
+              } satisfies GraphQLContext,
+            }),
+          ),
+        );
+      const signedOut = yield* send(FollowMutation.document, null, { showId: frieren.id });
+      expect(signedOut.errors?.[0]?.extensions["code"]).toBe("UNAUTHENTICATED");
+
+      const followed = yield* send(FollowMutation.document, viewer, { showId: "myanimelist:52991" });
+      expect(followed.errors).toBeUndefined();
+      expect((yield* Schema.decodeUnknownEffect(FollowMutation.result)(followed.data)).follow.id).toBe(frieren.id);
+
+      const read = yield* send(ViewerQuery.document, viewer);
+      expect(read.errors).toBeUndefined();
+      const decoded = yield* Schema.decodeUnknownEffect(ViewerQuery.result)(read.data);
+      expect(decoded.viewer?.following.map((each) => [each.show.title, each.nextRelease?.episode])).toEqual([
+        [frieren.title, 1],
+      ]);
+
+      yield* send(UnfollowMutation.document, viewer, { showId: frieren.id });
+      const after = yield* Schema.decodeUnknownEffect(ViewerQuery.result)(
+        (yield* send(ViewerQuery.document, viewer)).data,
+      );
+      expect(after.viewer?.following).toEqual([]);
     }),
   );
 

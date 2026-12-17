@@ -42,13 +42,14 @@ body {
 /* Type */
 
 .display {
-  font: 800 clamp(2.5rem, 1.4rem + 4.6vw, 4.5rem) / 1 var(--font-display);
+  font: 800 clamp(2.5rem, 1.6rem + 3.6vw, 4rem) / 1 var(--font-display);
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 .headline {
   font: 800 clamp(1.75rem, 1.3rem + 1.8vw, 2.25rem) / 1.1 var(--font-display);
+  text-wrap: balance;
   letter-spacing: -0.03em;
 }
 
@@ -63,9 +64,7 @@ body {
 }
 
 .label {
-  font: 500 0.75rem / 1.3 var(--font-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 500 0.75rem / 1.3 var(--font-sans);
 }
 
 /* Layout */
@@ -75,25 +74,22 @@ body {
 }
 
 /* Sticky from tablet width up. On a phone it scrolls away, so the schedule gets the whole screen. */
-.header {
-  position: relative;
-  z-index: 30;
+/* The header has no background and scrolls away with the page, so it never covers anything. A banner reaches up
+   behind it: --header-height is the header's height, two rows on a phone and one from 40rem. */
+:root {
+  --header-height: 8rem;
 }
 
 @media (min-width: 40rem) {
-  .header {
-    position: sticky;
-    top: 0;
+  :root {
+    --header-height: 4.5rem;
   }
 }
 
-/* The glass sits on a layer behind the header: a backdrop-filter on the header itself would trap the phone's
-   fixed zone sheet inside it. */
-.header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+.header {
+  position: relative;
+  z-index: 30;
+  view-transition-name: header;
 }
 
 .brand {
@@ -111,7 +107,7 @@ body {
 }
 
 .search-field {
-  @apply flex min-h-11 basis-full items-center gap-2 rounded-full bg-raised px-3.5 text-muted sm:ml-auto sm:basis-auto;
+  @apply flex min-h-11 min-w-0 flex-1 basis-32 items-center gap-2 rounded-full bg-raised px-3.5 text-muted sm:ml-auto sm:max-w-64;
   transition: box-shadow 300ms var(--ease-fluid);
 }
 
@@ -120,7 +116,7 @@ body {
 }
 
 .search-field input {
-  @apply w-full bg-transparent sm:w-[clamp(8rem,18vw,12rem)] text-sm text-text outline-none placeholder:text-faint;
+  @apply w-full bg-transparent text-sm text-text outline-none placeholder:text-faint;
   transition: width 400ms var(--ease-fluid);
 }
 
@@ -131,6 +127,18 @@ body {
 }
 
 /* A poster wall that reflows from two columns on a phone to eight on a wide screen. */
+/* The big cards at the top of Home. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(9rem, 5rem + 12vw, 13.75rem), 1fr));
+  gap: 1.5rem;
+}
+
+/* A day's heading over its posters: the day's name, then its date and count, quieter. */
+.day-heading {
+  @apply mb-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[15px] font-semibold;
+}
+
 .wall {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(clamp(8.5rem, 7rem + 4vw, 10.5rem), 1fr));
@@ -181,8 +189,7 @@ body {
 }
 
 .pill-accent:hover {
-  box-shadow: 0 8px 28px -8px var(--color-orchid);
-  transform: translateY(-1px);
+  @apply bg-[#a39cff];
 }
 
 .pill-line {
@@ -197,6 +204,68 @@ body {
 
 .pill-ghost {
   @apply text-muted hover:text-text;
+}
+
+/* Main navigation: one pill group. */
+.nav {
+  @apply flex items-center gap-1 rounded-full bg-raised p-1;
+}
+
+.nav a {
+  @apply inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-medium text-muted sm:px-4;
+  transition:
+    background-color 250ms ease,
+    color 250ms ease;
+}
+
+.nav a:hover {
+  @apply text-text;
+}
+
+.nav a[data-status="active"] {
+  @apply bg-active text-text;
+}
+
+/* Season picker: picture cards, tinted by season. Scrolls sideways on a phone. */
+.season-cards {
+  @apply -mx-[var(--gutter)] flex snap-x gap-3 overflow-x-auto px-[var(--gutter)] py-1.5 sm:gap-4;
+  scrollbar-width: none;
+}
+
+.season-card {
+  @apply flex aspect-[4/3] w-44 flex-none snap-start flex-col rounded-3xl p-4 sm:w-56 sm:p-5;
+  background: hsl(var(--season) 30% 16%);
+  color: hsl(var(--season) 60% 86%);
+  transition:
+    transform 500ms var(--ease-spring),
+    background-color 300ms ease;
+}
+
+.season-card:hover {
+  transform: translateY(-4px);
+  background: hsl(var(--season) 32% 20%);
+}
+
+/* The picked season is filled in its own colour; the others stay quiet. */
+.season-card[aria-current="page"] {
+  background: hsl(var(--season) 45% 30%);
+  color: #fff;
+}
+
+.season-winter {
+  --season: 222;
+}
+
+.season-spring {
+  --season: 325;
+}
+
+.season-summer {
+  --season: 160;
+}
+
+.season-fall {
+  --season: 24;
 }
 
 /* Time zone picker: a popover on wide screens, a sheet from the bottom on a phone. */
@@ -250,6 +319,8 @@ body {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  margin-top: calc(-1 * var(--header-height));
+  padding-top: var(--header-height);
   background: radial-gradient(120% 90% at 80% 0%, hsl(var(--hue) 45% 24%), transparent 70%), var(--color-ink);
 }
 
@@ -349,10 +420,6 @@ body {
   filter: saturate(0.5) brightness(0.62);
 }
 
-.poster[data-ring] {
-  box-shadow: 0 0 0 2px var(--color-orchid);
-}
-
 .poster-initial {
   position: absolute;
   inset: auto auto 0.6rem 0.75rem;
@@ -433,11 +500,16 @@ body {
 }
 
 .tag {
-  @apply rounded-full bg-ink/60 px-2 py-0.5 font-mono text-[10px] tracking-widest text-text uppercase;
+  @apply rounded-full bg-ink/70 px-2 py-0.5 text-[11px] font-semibold text-text;
 }
 
 .next-pill {
   @apply inline-flex min-h-7 items-center gap-1.5 self-start rounded-full bg-orchid px-2.5 text-xs font-semibold whitespace-nowrap text-[#0b0a12];
+}
+
+.count-pill {
+  @apply inline-flex min-h-7 items-center self-start rounded-full bg-ink/70 px-2.5 text-xs font-semibold whitespace-nowrap text-text;
+  backdrop-filter: blur(6px);
 }
 
 .pulse-dot {
@@ -451,15 +523,8 @@ body {
 
 @media (hover: hover) {
   .poster-card:hover .poster {
-    transform: translateY(-6px) rotate(-0.6deg);
-    box-shadow: 0 26px 48px -22px hsl(var(--hue) 80% 55% / 0.65);
+    transform: translateY(-4px);
     filter: none;
-  }
-
-  .poster-card:hover .poster[data-ring] {
-    box-shadow:
-      0 0 0 2px var(--color-orchid),
-      0 26px 48px -22px hsl(var(--hue) 80% 55% / 0.65);
   }
 
   .poster-card:hover img[data-loaded] {
@@ -606,7 +671,6 @@ body {
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
   }
 }
 
@@ -617,27 +681,13 @@ body {
   }
 }
 
-@keyframes glass {
-  to {
-    background: rgb(9 9 13 / 0.72);
-    backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05);
-  }
-}
-
 .rise {
   animation: rise 700ms var(--ease-fluid) both;
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 
-/* The header turns to glass as the page scrolls under it, and later sections rise into view as they scroll in. */
+/* The banner's text lifts away as the page scrolls, and later sections rise into view as they scroll in. */
 @supports (animation-timeline: scroll()) {
-  .header::before {
-    animation: glass linear both;
-    animation-timeline: scroll();
-    animation-range: 0 96px;
-  }
-
   .banner-content {
     animation: lift linear both;
     animation-timeline: scroll();
@@ -652,12 +702,17 @@ body {
 }
 
 /* Page changes: the old page fades as the new one rises; a clicked poster flies into the show page's. */
+/* Pages cross-fade in place, so nothing jumps; the header stays still across them. */
 ::view-transition-old(root) {
-  animation: fade-out 180ms ease both;
+  animation: fade-out 200ms ease both;
 }
 
 ::view-transition-new(root) {
-  animation: page-in 460ms var(--ease-fluid) both;
+  animation: page-in 260ms ease both;
+}
+
+::view-transition-group(header) {
+  animation: none;
 }
 
 ::view-transition-group(poster) {
@@ -680,9 +735,5 @@ body {
   ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
-  }
-
-  .header::before {
-    background: rgb(9 9 13 / 0.92);
   }
 }
