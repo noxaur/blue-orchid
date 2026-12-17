@@ -72,7 +72,6 @@ const ShowResult = Schema.Struct({
       endDate: Schema.NullOr(PartialDate),
       episodeMinutes: Schema.NullOr(Schema.Int),
       siteIds: Schema.Array(Schema.String),
-      nextRelease: Schema.NullOr(ReleaseResult),
       releases: Schema.Array(ReleaseResult),
     }),
   ),
@@ -95,15 +94,6 @@ export const ShowQuery = {
         endDate
         episodeMinutes
         siteIds
-        nextRelease {
-          release {
-            episode
-            kind
-            region
-            airsAt
-          }
-          endsAt
-        }
         releases {
           release {
             episode

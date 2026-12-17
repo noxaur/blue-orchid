@@ -17,8 +17,9 @@ const tvmazePage = (show: Show) => {
 export function ShowPage(props: { readonly show: Show; readonly timeZone: string; readonly now: DateTime.Utc }) {
   const { show, timeZone, now } = props;
   const zone = zoneOf(timeZone, now);
-  const next = show.nextRelease?.release ?? null;
   const releases = show.releases.map((row) => row.release);
+  // Found from the clock, so a page left open moves on to the next episode once one airs.
+  const next = releases.find((release) => DateTime.isGreaterThan(release.airsAt, now)) ?? null;
   const meta = [
     show.format === null ? null : formatLabel[show.format],
     show.status === null ? null : statusLabel[show.status],
