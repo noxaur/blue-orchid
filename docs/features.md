@@ -16,6 +16,8 @@ Start it with `pnpm dev` and open the URL it prints.
 
 ## Discord bot
 
+Commands work in servers, DMs and group chats. Only the caller sees the reply. Show updates still arrive by DM.
+
 Commands live in `packages/core/src/chat/commands/`, and `packages/discord/src/views/` draws each reply. Locally,
 `packages/core/src/chat/chat.test.ts` runs a command against the fakes, and `packages/discord/src/render.test.ts`
 shows what Discord receives.

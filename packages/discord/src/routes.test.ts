@@ -1,7 +1,13 @@
 import { commands } from "@blue-orchid/core";
 import { frieren, makeInMemory } from "@blue-orchid/core/testing";
 import { describe, expect, it } from "@effect/vitest";
-import { InteractionContextType, InteractionResponseType, InteractionType, MessageFlags } from "discord-api-types/v10";
+import {
+  ApplicationIntegrationType,
+  InteractionContextType,
+  InteractionResponseType,
+  InteractionType,
+  MessageFlags,
+} from "discord-api-types/v10";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 
@@ -73,6 +79,7 @@ describe("DiscordRoutes", () => {
       const { send } = yield* setup;
       const answer = yield* send({
         type: InteractionType.ApplicationCommand,
+        context: InteractionContextType.BotDM,
         user: { id: "77" },
         data: { name: "follow", options: [{ name: "show", type: 3, value: "frieren" }] },
       });
@@ -91,6 +98,7 @@ describe("DiscordRoutes", () => {
       const press = (customId: string) =>
         send({
           type: InteractionType.MessageComponent,
+          context: InteractionContextType.BotDM,
           user: { id: "77" },
           data: { custom_id: customId, component_type: 2 },
         });
@@ -106,7 +114,7 @@ describe("DiscordRoutes", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("only points to DMs when a command comes from a server, and changes nothing", () =>
+  it.effect("keeps server follows private across servers, group chats and DMs", () =>
     Effect.gen(function* () {
       const { send } = yield* setup;
       const answer = yield* send({
@@ -115,20 +123,54 @@ describe("DiscordRoutes", () => {
         member: { user: { id: "77" } },
         data: { name: "follow", options: [{ name: "show", type: 3, value: "frieren" }] },
       });
-      expect(answer.json).toEqual({
+      const privateReply = {
         type: InteractionResponseType.ChannelMessageWithSource,
-        data: {
-          content: "blue-orchid works in DMs. Open a DM with the bot and try again.",
-          flags: MessageFlags.Ephemeral,
-        },
-      });
+        data: { flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral },
+      };
+      expect(answer.json).toMatchObject(privateReply);
+      expect(JSON.stringify(answer.json)).toContain("Now following");
       const list = yield* send({
         type: InteractionType.ApplicationCommand,
-        context: InteractionContextType.BotDM,
+        context: InteractionContextType.PrivateChannel,
         user: { id: "77" },
         data: { name: "following" },
       });
-      expect(JSON.stringify(list.json)).toContain("You don't follow any shows yet");
+      expect(list.json).toMatchObject(privateReply);
+      expect(JSON.stringify(list.json)).toContain("Frieren");
+      const other = yield* send({
+        type: InteractionType.ApplicationCommand,
+        member: { user: { id: "88" } },
+        data: { name: "following" },
+      });
+      expect(other.json).toMatchObject(privateReply);
+      expect(JSON.stringify(other.json)).toContain("You don't follow any shows yet");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("edits only private controls in a server and keeps errors private", () =>
+    Effect.gen(function* () {
+      const { send } = yield* setup;
+      const press = (customId: string, flags: number) =>
+        send({
+          type: InteractionType.MessageComponent,
+          context: InteractionContextType.Guild,
+          member: { user: { id: "77" } },
+          message: { flags },
+          data: { custom_id: customId, component_type: 2 },
+        });
+      const privateReply = {
+        type: InteractionResponseType.ChannelMessageWithSource,
+        data: { flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral },
+      };
+      const follow = yield* press(`follow:${frieren.id}`, MessageFlags.IsComponentsV2);
+      expect(follow.json).toMatchObject(privateReply);
+      const undo = yield* press(`unfollow:${frieren.id}`, MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
+      expect(undo.json).toMatchObject({
+        type: InteractionResponseType.UpdateMessage,
+        data: { flags: MessageFlags.IsComponentsV2 },
+      });
+      expect((yield* press("rename:whatever", MessageFlags.Ephemeral)).json).toMatchObject(privateReply);
+      expect((yield* press("follow:anilist:1", MessageFlags.Ephemeral)).json).toMatchObject(privateReply);
     }).pipe(Effect.scoped),
   );
 
@@ -137,6 +179,7 @@ describe("DiscordRoutes", () => {
       const { send } = yield* setup;
       const answer = yield* send({
         type: InteractionType.MessageComponent,
+        context: InteractionContextType.BotDM,
         user: { id: "77" },
         data: { custom_id: "follow:anilist:1", component_type: 2 },
       });
@@ -150,11 +193,13 @@ describe("DiscordRoutes", () => {
       const { send } = yield* setup;
       yield* send({
         type: InteractionType.MessageComponent,
+        context: InteractionContextType.BotDM,
         user: { id: "77" },
         data: { custom_id: `follow:${frieren.id}` },
       });
       const answer = yield* send({
         type: InteractionType.MessageComponent,
+        context: InteractionContextType.BotDM,
         user: { id: "77" },
         data: { custom_id: "unfollowMany", component_type: 3, values: [frieren.id] },
       });
@@ -162,11 +207,21 @@ describe("DiscordRoutes", () => {
     }).pipe(Effect.scoped),
   );
 
-  it("registers every core command, for DMs only, with /schedule's shows as an optional choice", () => {
+  it("registers every core command, in every context, with /schedule's shows as an optional choice", () => {
     const registered = applicationCommands(commands);
     expect(registered.map((command) => command.name)).toEqual(Object.keys(commands));
+    for (const command of registered) {
+      expect(command.contexts).toEqual([
+        InteractionContextType.Guild,
+        InteractionContextType.BotDM,
+        InteractionContextType.PrivateChannel,
+      ]);
+      expect(command.integration_types).toEqual([
+        ApplicationIntegrationType.GuildInstall,
+        ApplicationIntegrationType.UserInstall,
+      ]);
+    }
     expect(registered.find((command) => command.name === "schedule")).toMatchObject({
-      contexts: [InteractionContextType.BotDM],
       options: [
         {
           name: "shows",

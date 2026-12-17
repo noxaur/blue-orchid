@@ -1,12 +1,8 @@
-import type { CommandServices, Reply } from "@blue-orchid/core";
+import type { CommandServices } from "@blue-orchid/core";
 import { actions, commands, isActionName, isCommandName } from "@blue-orchid/core";
 import { ChatIdentity, ShowId } from "@blue-orchid/domain";
 import { InteractionContextType, InteractionResponseType, InteractionType, MessageFlags } from "discord-api-types/v10";
-import type {
-  APIContainerComponent,
-  APIInteractionResponse,
-  APIInteractionResponseCallbackData,
-} from "discord-api-types/v10";
+import type { APIContainerComponent, APIInteractionResponse } from "discord-api-types/v10";
 import { Effect, Option, Schema } from "effect";
 
 import { renderReply } from "./render.ts";
@@ -26,6 +22,7 @@ const Interaction = Schema.Struct({
   ),
   /** Where the interaction happened. Older payloads leave it out; `member` is only set in servers. */
   context: Schema.optionalKey(Schema.Enum(InteractionContextType)),
+  message: Schema.optionalKey(Schema.Struct({ flags: Schema.optionalKey(Schema.Int) })),
   user: Schema.optionalKey(Schema.Struct({ id: Schema.String })),
   member: Schema.optionalKey(Schema.Struct({ user: Schema.Struct({ id: Schema.String }) })),
 });
@@ -33,40 +30,13 @@ type Interaction = typeof Interaction.Type;
 
 export const InteractionFromJson = Schema.fromJsonString(Interaction);
 
-/** Every answer is a Components V2 message that mentions no one. Commands run only in DMs, so no one else sees it. */
-const message = (components: Array<APIContainerComponent>): APIInteractionResponseCallbackData => ({
-  components,
-  allowed_mentions: { parse: [] },
-  flags: MessageFlags.IsComponentsV2,
-});
-
-const reply = (answer: Reply): APIInteractionResponse => ({
-  type: InteractionResponseType.ChannelMessageWithSource,
-  data: message(renderReply(answer)),
-});
-
-/**
- * A button or menu press replaces the message it was on, so the message always shows where you stand. A failure
- * comes as a new message instead, so the controls stay for another try.
- */
-const update = (answer: Reply): APIInteractionResponse =>
-  answer._tag === "Trouble"
-    ? reply(answer)
-    : { type: InteractionResponseType.UpdateMessage, data: message(renderReply(answer)) };
-
-/**
- * Commands are registered for the bot's DMs only, but Discord keeps showing older registrations for up to an
- * hour. Elsewhere a reply could show someone's follows to a whole server, so the bot only points to its DMs.
- */
-const onlyInDms: APIInteractionResponse = {
-  type: InteractionResponseType.ChannelMessageWithSource,
-  data: { content: "blue-orchid works in DMs. Open a DM with the bot and try again.", flags: MessageFlags.Ephemeral },
+const message = (components: Array<APIContainerComponent>, ephemeral: boolean) => {
+  let flags: MessageFlags = MessageFlags.IsComponentsV2;
+  if (ephemeral) {
+    flags |= MessageFlags.Ephemeral;
+  }
+  return { components, allowed_mentions: { parse: [] }, flags };
 };
-
-const say = (heading: string): APIInteractionResponse => ({
-  type: InteractionResponseType.ChannelMessageWithSource,
-  data: message([notice(accent.neutral, heading, "Try /schedule, /follow, /unfollow or /following.")]),
-});
 
 const ShowIds = Schema.Array(ShowId);
 
@@ -84,15 +54,17 @@ export const respond = Effect.fn("Discord.respond")(function* (
   if (interaction.type === InteractionType.Ping) {
     return { type: InteractionResponseType.Pong };
   }
-  const userId = interaction.user?.id ?? interaction.member?.user.id;
+  const botDm = interaction.member === undefined && interaction.context === InteractionContextType.BotDM;
+  const reply = (components: Array<APIContainerComponent>): APIInteractionResponse => ({
+    type: InteractionResponseType.ChannelMessageWithSource,
+    data: message(components, !botDm),
+  });
+  const say = (heading: string) =>
+    reply([notice(accent.neutral, heading, "Try /schedule, /follow, /unfollow or /following.")]);
+
+  const userId = interaction.member?.user.id ?? interaction.user?.id;
   if (userId === undefined) {
     return say("This bot only answers people");
-  }
-  if (
-    interaction.member !== undefined ||
-    (interaction.context ?? InteractionContextType.BotDM) !== InteractionContextType.BotDM
-  ) {
-    return onlyInDms;
   }
   const caller = new ChatIdentity({ platform: "discord", userId });
   const data = interaction.data;
@@ -101,7 +73,13 @@ export const respond = Effect.fn("Discord.respond")(function* (
     if (Option.isNone(control)) {
       return say("That button no longer works");
     }
-    return update(yield* actions[control.value.name].invoke(control.value.shows, caller));
+    const answer = yield* actions[control.value.name].invoke(control.value.shows, caller);
+    // Edits inherit visibility. Never replace a public message with someone's follows.
+    const ephemeral = ((interaction.message?.flags ?? 0) & MessageFlags.Ephemeral) !== 0;
+    if (answer._tag === "Trouble" || !(botDm || ephemeral)) {
+      return reply(renderReply(answer));
+    }
+    return { type: InteractionResponseType.UpdateMessage, data: message(renderReply(answer), false) };
   }
   const name = data?.name;
   if (interaction.type !== InteractionType.ApplicationCommand || name === undefined) {
@@ -113,5 +91,5 @@ export const respond = Effect.fn("Discord.respond")(function* (
   const args = Object.fromEntries(
     (data?.options ?? []).map((option) => [option.name, typeof option.value === "string" ? option.value : ""]),
   );
-  return reply(yield* commands[name].invoke(args, caller));
+  return reply(renderReply(yield* commands[name].invoke(args, caller)));
 });
