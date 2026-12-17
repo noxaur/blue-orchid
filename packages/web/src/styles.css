@@ -570,6 +570,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .poster-card,
+  .poster-card::before {
+    transition: none;
+  }
+
   .poster-card:hover {
     transform: none;
   }
