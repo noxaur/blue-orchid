@@ -1,4 +1,11 @@
-import { SeasonShowsQuery, ShowQuery, ShowsQuery, ViewerQuery } from "@blue-orchid/graphql/operations";
+import {
+  FollowMutation,
+  SeasonShowsQuery,
+  ShowQuery,
+  ShowsQuery,
+  UnfollowMutation,
+  ViewerQuery,
+} from "@blue-orchid/graphql/operations";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -7,11 +14,13 @@ import {
   Outlet,
   retainSearchParams,
   useNavigate,
+  useRouter,
 } from "@tanstack/react-router";
 import { DateTime } from "effect";
 import { useState } from "react";
 
 import { query } from "./api.ts";
+import { FollowingPage } from "./follows/FollowingPage.tsx";
 import { run } from "./runtime.ts";
 import { isTimeZone, localTimeZone } from "./schedule/days.ts";
 import { loadWeek } from "./schedule/loadWeek.ts";
@@ -20,6 +29,7 @@ import { seasonAt, seasons } from "./seasons/seasons.ts";
 import { SeasonsPage } from "./seasons/SeasonsPage.tsx";
 import { SearchPage } from "./search/SearchPage.tsx";
 import { ShowPage } from "./show/ShowPage.tsx";
+import type { Follows } from "./ui/FollowButton.tsx";
 import { useNow } from "./ui/useNow.ts";
 import { ZonePicker } from "./zone/ZonePicker.tsx";
 
@@ -99,6 +109,9 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
               <Link to="/seasons" activeOptions={{ includeSearch: false }}>
                 Seasons
               </Link>
+              <Link to="/following" activeOptions={{ includeSearch: false }}>
+                Following
+              </Link>
             </nav>
             <div className="order-2 ml-auto flex items-center gap-2 sm:order-4 sm:ml-0">
               <ZonePicker
@@ -160,6 +173,23 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   },
 });
 
+/** Follow state for the page: who is signed in, what they follow, and how to change it. */
+const useFollows = (): Follows => {
+  const { viewer } = rootRoute.useLoaderData();
+  const { auth } = rootRoute.useRouteContext();
+  const router = useRouter();
+  const ids = new Set(viewer?.following.map((row) => row.show.id));
+  return {
+    signedIn: viewer !== null,
+    isFollowing: (showId) => ids.has(showId),
+    set: (showId, follow) =>
+      (follow ? run(query(FollowMutation, { showId })) : run(query(UnfollowMutation, { showId }))).then(() =>
+        router.invalidate(),
+      ),
+    signIn: auth.signIn,
+  };
+};
+
 const scheduleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -167,7 +197,8 @@ const scheduleRoute = createRoute({
   loader: ({ deps }) => run(loadWeek(deps.timeZone)).then((rows) => ({ rows, timeZone: deps.timeZone })),
   component: function Schedule() {
     const { rows, timeZone } = scheduleRoute.useLoaderData();
-    return <SchedulePage rows={rows} timeZone={timeZone} now={useNow()} />;
+    const { viewer } = rootRoute.useLoaderData();
+    return <SchedulePage rows={rows} timeZone={timeZone} now={useNow()} following={viewer?.following ?? null} />;
   },
 });
 
@@ -179,6 +210,7 @@ const showRoute = createRoute({
     const { show } = showRoute.useLoaderData();
     const { tz } = rootRoute.useSearch();
     const now = useNow();
+    const follows = useFollows();
     if (show === null) {
       return (
         <main className="page pt-10">
@@ -193,7 +225,7 @@ const showRoute = createRoute({
         </main>
       );
     }
-    return <ShowPage show={show} timeZone={tz ?? localTimeZone()} now={now} />;
+    return <ShowPage show={show} timeZone={tz ?? localTimeZone()} now={now} follows={follows} />;
   },
 });
 
@@ -238,8 +270,25 @@ const seasonsRoute = createRoute({
   },
 });
 
+const followingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/following",
+  component: function Following() {
+    const { viewer } = rootRoute.useLoaderData();
+    const { tz } = rootRoute.useSearch();
+    return (
+      <FollowingPage
+        following={viewer?.following ?? null}
+        timeZone={tz ?? localTimeZone()}
+        now={useNow()}
+        follows={useFollows()}
+      />
+    );
+  },
+});
+
 /** Every page. Add a route here and the router's types follow. */
-const routeTree = rootRoute.addChildren([scheduleRoute, showRoute, searchRoute, seasonsRoute]);
+const routeTree = rootRoute.addChildren([scheduleRoute, showRoute, searchRoute, seasonsRoute, followingRoute]);
 
 /** Page changes run as view transitions: the stylesheet fades pages and morphs a poster into the show page's. */
 export const makeRouter = (auth: Auth) =>

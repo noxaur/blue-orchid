@@ -2,6 +2,8 @@ import type { ScheduleQuery } from "@blue-orchid/graphql/operations";
 import { Link } from "@tanstack/react-router";
 import { DateTime } from "effect";
 
+import type { Followed } from "../follows/FollowingPage.tsx";
+import { FollowedCard, soonestFirst } from "../follows/FollowingPage.tsx";
 import { kindLabel } from "../ui/labels.ts";
 import { morphPoster } from "../ui/morph.ts";
 import { Poster } from "../ui/Poster.tsx";
@@ -71,6 +73,8 @@ export function SchedulePage(props: {
   readonly rows: ReadonlyArray<Row>;
   readonly timeZone: string;
   readonly now: DateTime.Utc;
+  /** The shows the signed-in person follows; null when signed out. */
+  readonly following: ReadonlyArray<Followed> | null;
 }) {
   const { now, timeZone } = props;
   const zone = zoneOf(timeZone, now);
@@ -90,51 +94,68 @@ export function SchedulePage(props: {
 
   return (
     <main className="page">
-      <section aria-labelledby="next" className="pt-8 sm:pt-12">
-        <h1 id="next" className="display rise">
-          Coming up next
-        </h1>
-        <p className="rise mt-3.5 text-base text-soft" style={stagger(1)}>
-          The next episode of each show, in {zone.city} time.
-        </p>
-        {upcoming.length === 0 ? (
-          <p className="rise mt-10 text-lg text-muted" style={stagger(2)}>
-            No episodes this week yet. The schedule fills in after the next sync.
+      {props.following !== null && props.following.length > 0 ? (
+        <section aria-labelledby="yours" className="pt-8 sm:pt-12">
+          <h1 id="yours" className="display rise">
+            Your shows
+          </h1>
+          <p className="rise mt-3.5 text-base text-soft" style={stagger(1)}>
+            Next episodes of the {props.following.length} {props.following.length === 1 ? "show" : "shows"} you follow,
+            in {zone.city} time.
           </p>
-        ) : (
           <ul className="cards mt-7">
-            {upcoming.map((row, index) => (
-              <li key={rowKey(row)} className="rise min-w-0" style={stagger(index + 2)}>
-                <Link to="/shows/$id" params={{ id: row.show.id }} className="poster-card" onClick={morphPoster}>
-                  <Poster
-                    id={row.show.id}
-                    title={row.show.title}
-                    imageUrl={row.show.imageUrl}
-                    size="m"
-                    ring={row === next}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className={row === next ? "next-pill" : "count-pill"}>
-                        {row === next ? <span aria-hidden="true" className="pulse-dot" /> : null}
-                        {countdown(row.release.airsAt, now)}
-                      </span>
-                      {row.release.kind === "raw" ? null : <span className="tag">{kindLabel[row.release.kind]}</span>}
-                    </div>
-                  </Poster>
-                  <span className="mt-3 flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-sm font-medium">
-                      {dayName(dayKey(row.release.airsAt, timeZone)) ??
-                        formatDate(row.release.airsAt, timeZone, { weekday: "short" })}{" "}
-                      {formatTime(row.release.airsAt, timeZone)}
-                    </span>
-                    <span className="text-[13px] text-muted">Episode {row.release.episode}</span>
-                  </span>
-                </Link>
-              </li>
+            {soonestFirst(props.following).map((show, index) => (
+              <FollowedCard key={show.show.id} show={show} index={index} timeZone={timeZone} now={now} />
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      ) : (
+        <section aria-labelledby="next" className="pt-8 sm:pt-12">
+          <h1 id="next" className="display rise">
+            Coming up next
+          </h1>
+          <p className="rise mt-3.5 text-base text-soft" style={stagger(1)}>
+            The next episode of each show, in {zone.city} time.
+          </p>
+          {upcoming.length === 0 ? (
+            <p className="rise mt-10 text-lg text-muted" style={stagger(2)}>
+              No episodes this week yet. The schedule fills in after the next sync.
+            </p>
+          ) : (
+            <ul className="cards mt-7">
+              {upcoming.map((row, index) => (
+                <li key={rowKey(row)} className="rise min-w-0" style={stagger(index + 2)}>
+                  <Link to="/shows/$id" params={{ id: row.show.id }} className="poster-card" onClick={morphPoster}>
+                    <Poster
+                      id={row.show.id}
+                      title={row.show.title}
+                      imageUrl={row.show.imageUrl}
+                      size="m"
+                      ring={row === next}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className={row === next ? "next-pill" : "count-pill"}>
+                          {row === next ? <span aria-hidden="true" className="pulse-dot" /> : null}
+                          {countdown(row.release.airsAt, now)}
+                        </span>
+                        {row.release.kind === "raw" ? null : <span className="tag">{kindLabel[row.release.kind]}</span>}
+                      </div>
+                    </Poster>
+                    <span className="mt-3 flex items-baseline justify-between gap-2">
+                      <span className="font-mono text-sm font-medium">
+                        {dayName(dayKey(row.release.airsAt, timeZone)) ??
+                          formatDate(row.release.airsAt, timeZone, { weekday: "short" })}{" "}
+                        {formatTime(row.release.airsAt, timeZone)}
+                      </span>
+                      <span className="text-[13px] text-muted">Episode {row.release.episode}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="soon" className="mt-20">
         <div className="flex flex-wrap items-baseline justify-between gap-3">

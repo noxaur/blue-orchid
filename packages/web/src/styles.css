@@ -89,6 +89,7 @@ body {
 .header {
   position: relative;
   z-index: 30;
+  view-transition-name: header;
 }
 
 .brand {
@@ -188,8 +189,7 @@ body {
 }
 
 .pill-accent:hover {
-  box-shadow: 0 8px 28px -8px var(--color-orchid);
-  transform: translateY(-1px);
+  @apply bg-[#a39cff];
 }
 
 .pill-line {
@@ -234,36 +234,38 @@ body {
 
 .season-card {
   @apply flex aspect-[4/3] w-44 flex-none snap-start flex-col rounded-3xl p-4 sm:w-56 sm:p-5;
-  background: var(--season);
+  background: hsl(var(--season) 30% 16%);
+  color: hsl(var(--season) 60% 86%);
   transition:
     transform 500ms var(--ease-spring),
-    box-shadow 300ms ease;
+    background-color 300ms ease;
 }
 
 .season-card:hover {
   transform: translateY(-4px);
+  background: hsl(var(--season) 32% 20%);
 }
 
+/* The picked season is filled in its own colour; the others stay quiet. */
 .season-card[aria-current="page"] {
-  box-shadow:
-    0 0 0 2px var(--color-ink),
-    0 0 0 4px var(--color-orchid);
+  background: hsl(var(--season) 45% 30%);
+  color: #fff;
 }
 
 .season-winter {
-  --season: linear-gradient(150deg, #3b5bdb, #1c2541 70%);
+  --season: 222;
 }
 
 .season-spring {
-  --season: linear-gradient(150deg, #d6589b, #3a1d3b 70%);
+  --season: 325;
 }
 
 .season-summer {
-  --season: linear-gradient(150deg, #0ca678, #14302b 70%);
+  --season: 160;
 }
 
 .season-fall {
-  --season: linear-gradient(150deg, #e8590c, #3b1f12 70%);
+  --season: 24;
 }
 
 /* Time zone picker: a popover on wide screens, a sheet from the bottom on a phone. */
@@ -418,10 +420,6 @@ body {
   filter: saturate(0.5) brightness(0.62);
 }
 
-.poster[data-ring] {
-  box-shadow: 0 0 0 2px var(--color-orchid);
-}
-
 .poster-initial {
   position: absolute;
   inset: auto auto 0.6rem 0.75rem;
@@ -525,15 +523,8 @@ body {
 
 @media (hover: hover) {
   .poster-card:hover .poster {
-    transform: translateY(-6px) rotate(-0.6deg);
-    box-shadow: 0 26px 48px -22px hsl(var(--hue) 80% 55% / 0.65);
+    transform: translateY(-4px);
     filter: none;
-  }
-
-  .poster-card:hover .poster[data-ring] {
-    box-shadow:
-      0 0 0 2px var(--color-orchid),
-      0 26px 48px -22px hsl(var(--hue) 80% 55% / 0.65);
   }
 
   .poster-card:hover img[data-loaded] {
@@ -680,7 +671,6 @@ body {
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
   }
 }
 
@@ -712,12 +702,17 @@ body {
 }
 
 /* Page changes: the old page fades as the new one rises; a clicked poster flies into the show page's. */
+/* Pages cross-fade in place, so nothing jumps; the header stays still across them. */
 ::view-transition-old(root) {
-  animation: fade-out 180ms ease both;
+  animation: fade-out 200ms ease both;
 }
 
 ::view-transition-new(root) {
-  animation: page-in 460ms var(--ease-fluid) both;
+  animation: page-in 260ms ease both;
+}
+
+::view-transition-group(header) {
+  animation: none;
 }
 
 ::view-transition-group(poster) {

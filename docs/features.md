@@ -21,6 +21,10 @@ Start it with `pnpm dev` and open the URL it prints.
 - **Time zone picker** (`?tz=Asia/Tokyo` on any page): a searchable list of every zone, which finds Tokyo by "JST".
   The pick stays as you move between pages. Code: `packages/web/src/zone/`. Check: change the zone, and the times
   and the day each release falls on move with it.
+- **Following** (`/following`): the shows the signed-in person follows, the same list the Discord bot uses, each
+  with its next episode. A show page's Follow button adds to it, and Home opens with these as "Your shows". Code:
+  `packages/web/src/follows/`. Check: sign in, follow a show, and see it on Following, on Home and in the bot's
+  `/following`.
 - **Sign in with Discord**: the header button. Needs the `AUTH_DISCORD_` values in [Discord](operations/discord.md).
   Check: the header shows "Sign out" and your name.
 
@@ -52,7 +56,9 @@ credit in `extensions.credit`. The schema is `packages/graphql/src/schema.ts`; t
 - **`shows`**: shows whose title contains the search text.
 - **`seasonShows`**: the shows that started in one season of one year, such as fall 2026, earliest first.
 - **`updates`**: the updates of the last 30 days, for some shows or all of them.
-- **`viewer`**: the signed-in person, or null.
+- **`viewer`**: the signed-in person, or null, with the shows they follow.
+- **`follow`** and **`unfollow`**: mutations that change the signed-in person's follows; signed out, they answer
+  `UNAUTHENTICATED`.
 
 ## MCP server
 

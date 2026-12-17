@@ -288,7 +288,13 @@ const makeCatalog = (db: Db) =>
           db
             .insert(shows)
             .values([...batch])
-            .onConflictDoNothing(),
+            .onConflictDoUpdate({
+              target: shows.id,
+              set: {
+                imageUrl: sql`coalesce(${shows.imageUrl}, excluded.image_url)`,
+                thumbnailUrl: sql`coalesce(${shows.thumbnailUrl}, excluded.thumbnail_url)`,
+              },
+            }),
         ),
         ...insertBatches(
           (changes.showsIfMissing ?? []).flatMap((show) => show.siteIds.map((siteId) => ({ siteId, showId: show.id }))),

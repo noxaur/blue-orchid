@@ -188,9 +188,25 @@ export const SeasonShowsQuery = {
 } satisfies Operation<typeof SeasonShowsResult.Type>;
 
 const ViewerResult = Schema.Struct({
-  viewer: Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String })),
+  viewer: Schema.NullOr(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      following: Schema.Array(
+        Schema.Struct({
+          show: Schema.Struct({
+            id: Schema.String,
+            title: Schema.String,
+            imageUrl: Schema.NullOr(Schema.String),
+          }),
+          nextRelease: Schema.NullOr(ReleaseResult.fields.release),
+        }),
+      ),
+    }),
+  ),
 });
 
+/** The signed-in person and the shows they follow, with each one's next episode. */
 export const ViewerQuery = {
   name: "Viewer",
   document: /* GraphQL */ `
@@ -198,10 +214,59 @@ export const ViewerQuery = {
       viewer {
         id
         name
+        following {
+          show {
+            id
+            title
+            imageUrl
+          }
+          nextRelease {
+            episode
+            kind
+            region
+            airsAt
+          }
+        }
       }
     }
   `,
   result: ViewerResult,
 } satisfies Operation<typeof ViewerResult.Type>;
 
-export const operations = [ScheduleQuery, ShowQuery, ShowsQuery, SeasonShowsQuery, ViewerQuery] as const;
+const FollowResult = Schema.Struct({ follow: Schema.Struct({ id: Schema.String }) });
+
+export const FollowMutation = {
+  name: "Follow",
+  document: /* GraphQL */ `
+    mutation Follow($showId: ID!) {
+      follow(showId: $showId) {
+        id
+      }
+    }
+  `,
+  result: FollowResult,
+} satisfies Operation<typeof FollowResult.Type>;
+
+const UnfollowResult = Schema.Struct({ unfollow: Schema.Struct({ id: Schema.String }) });
+
+export const UnfollowMutation = {
+  name: "Unfollow",
+  document: /* GraphQL */ `
+    mutation Unfollow($showId: ID!) {
+      unfollow(showId: $showId) {
+        id
+      }
+    }
+  `,
+  result: UnfollowResult,
+} satisfies Operation<typeof UnfollowResult.Type>;
+
+export const operations = [
+  ScheduleQuery,
+  ShowQuery,
+  ShowsQuery,
+  SeasonShowsQuery,
+  ViewerQuery,
+  FollowMutation,
+  UnfollowMutation,
+] as const;

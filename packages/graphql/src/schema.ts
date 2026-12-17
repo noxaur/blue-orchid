@@ -1,6 +1,6 @@
 import type { ScheduledRelease, ShowUpdate } from "@blue-orchid/core";
-import { Catalog, nextRelease, releasesBetween } from "@blue-orchid/core";
-import type { Release, Show } from "@blue-orchid/domain";
+import { Catalog, follow, followedWithNext, nextRelease, releasesBetween, unfollow } from "@blue-orchid/core";
+import type { Release, Show, ShowNotFound, StoreFailed } from "@blue-orchid/domain";
 import {
   Format as FormatSchema,
   ReleaseKind as ReleaseKindSchema,
@@ -12,8 +12,8 @@ import {
 import { DateTime, Duration, Effect, Option } from "effect";
 
 import { builder } from "./builder.ts";
-import type { Viewer } from "./context.ts";
-import { badInput, internal } from "./errors.ts";
+import type { GraphQLContext, GraphQLServices, Viewer } from "./context.ts";
+import { badInput, internal, notFound, unauthenticated } from "./errors.ts";
 
 /** Longest window one schedule query may ask for, so one request can't read the whole table. */
 const maxWindow = Duration.days(31);
@@ -128,8 +128,69 @@ const ShowUpdateRef = builder.objectRef<ShowUpdate>("ShowUpdate").implement({
   }),
 });
 
+const FollowedShowRef = builder
+  .objectRef<{ readonly show: Show; readonly next: Release | undefined }>("FollowedShow")
+  .implement({
+    fields: (t) => ({
+      show: t.field({ type: ShowRef, resolve: (row) => row.show }),
+      nextRelease: t.field({
+        type: ReleaseRef,
+        nullable: true,
+        description: "The show's next release, or null when none is known.",
+        resolve: (row) => row.next ?? null,
+      }),
+    }),
+  });
+
 const ViewerRef = builder.objectRef<Viewer>("Viewer").implement({
-  fields: (t) => ({ id: t.exposeID("id"), name: t.exposeString("name") }),
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    name: t.exposeString("name"),
+    following: t.field({
+      type: [FollowedShowRef],
+      description: "The shows the viewer follows, here or with the Discord bot, each with its next release.",
+      resolve: (viewer, _, context) => context.run(followedWithNext(viewer.identity).pipe(Effect.mapError(internal))),
+    }),
+  }),
+});
+
+/** Runs a change for the signed-in viewer; anyone else gets UNAUTHENTICATED. */
+const asViewer = <A>(
+  context: GraphQLContext,
+  change: (viewer: Viewer) => Effect.Effect<A, ShowNotFound | StoreFailed, GraphQLServices>,
+) =>
+  context.viewer === null
+    ? Promise.reject(unauthenticated())
+    : context.run(
+        change(context.viewer).pipe(
+          Effect.catchTags({
+            ShowNotFound: () => Effect.fail(notFound("We have no show with that id.")),
+            StoreFailed: () => Effect.fail(internal()),
+          }),
+        ),
+      );
+
+builder.mutationType({
+  fields: (t) => ({
+    follow: t.field({
+      type: ShowRef,
+      description: "Follows a show for the signed-in viewer, who then hears about its changes.",
+      args: { showId: t.arg.id({ required: true }) },
+      resolve: (_, args, context) =>
+        asViewer(context, (viewer) =>
+          follow(viewer.identity, ShowId.make(args.showId)).pipe(Effect.map(({ show }) => show)),
+        ),
+    }),
+    unfollow: t.field({
+      type: ShowRef,
+      description: "Stops following a show.",
+      args: { showId: t.arg.id({ required: true }) },
+      resolve: (_, args, context) =>
+        asViewer(context, (viewer) =>
+          unfollow(viewer.identity, ShowId.make(args.showId)).pipe(Effect.map(({ show }) => show)),
+        ),
+    }),
+  }),
 });
 
 const instant = (name: string, value: string) =>

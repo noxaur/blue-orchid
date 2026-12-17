@@ -36,15 +36,16 @@ export function SeasonsPage(props: {
             <Link
               key={`${card.season}-${card.year}`}
               to="/seasons"
+              resetScroll={false}
               search={(previous) => ({ ...previous, season: card.season, year: card.year })}
               className={`season-card season-${card.season}`}
               aria-current={selected ? "page" : undefined}
             >
-              <span className="text-xs font-semibold text-soft">
+              <span className="text-xs font-semibold opacity-75">
                 {card.steps === -1 ? "Last season" : card.steps === 0 ? "This season" : "Coming"}
               </span>
               <span className="headline mt-auto">{seasonLabel[card.season]}</span>
-              <span className="text-sm text-soft">{card.year}</span>
+              <span className="text-sm opacity-75">{card.year}</span>
             </Link>
           );
         })}
