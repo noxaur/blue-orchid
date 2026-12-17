@@ -11,7 +11,6 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 
 import { discordApi, DiscordConfig, DiscordNotConfigured } from "./DiscordConfig.ts";
 
-/** Core's commands as Discord slash commands. The bot is DM-first: they run only in its DMs, however it was installed. */
 export const applicationCommands = (
   table: Readonly<Record<string, ChatCommand>>,
 ): RESTPutAPIApplicationCommandsJSONBody =>
@@ -20,7 +19,7 @@ export const applicationCommands = (
     name,
     description: command.description,
     integration_types: [ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall],
-    contexts: [InteractionContextType.BotDM],
+    contexts: [InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel],
     options: command.options.map((option) => ({
       type: ApplicationCommandOptionType.String,
       name: option.name,
