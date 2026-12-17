@@ -19,8 +19,12 @@ export function ShowPage(props: { readonly show: Show; readonly timeZone: string
   const { show, timeZone, now } = props;
   const zone = zoneOf(timeZone, now);
   const releases = show.releases.map((row) => row.release);
-  // Found from the clock, so a page left open moves on to the next episode once one airs.
-  const next = releases.find((release) => DateTime.isGreaterThan(release.airsAt, now)) ?? null;
+  // Found again as the clock ticks, so a page left open moves on once an episode airs. The server's nextRelease
+  // covers a show whose stored history is longer than the releases list holds.
+  const next =
+    [...releases, ...(show.nextRelease === null ? [] : [show.nextRelease.release])].find((release) =>
+      DateTime.isGreaterThan(release.airsAt, now),
+    ) ?? null;
   const meta = [
     show.format === null ? null : formatLabel[show.format],
     show.status === null ? null : statusLabel[show.status],
