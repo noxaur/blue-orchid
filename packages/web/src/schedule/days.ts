@@ -12,6 +12,12 @@ export const dayKey = (at: DateTime.Utc, timeZone: string) =>
     DateTime.toDate(at),
   );
 
+/** The calendar day after a day key. By calendar, not by adding 24 hours, which can stay on the same day when clocks fall back. */
+export const nextDayKey = (key: string) => {
+  const [year = 0, month = 1, day = 1] = key.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+};
+
 /** Groups rows by calendar day in the reader's timezone, so a 23:30 UTC release lands on the right local day. */
 export const groupByDay = <A>(rows: ReadonlyArray<A>, airsAt: (row: A) => DateTime.Utc, timeZone: string) => {
   const label = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long", day: "numeric", month: "long" });

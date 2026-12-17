@@ -8,7 +8,7 @@ import { kindLabel } from "../ui/labels.ts";
 import { morphPoster } from "../ui/morph.ts";
 import { Poster } from "../ui/Poster.tsx";
 import { zoneOf } from "../zone/zones.ts";
-import { countdown, dayKey, formatDate, formatTime, groupByDay } from "./days.ts";
+import { countdown, dayKey, formatDate, formatTime, groupByDay, nextDayKey } from "./days.ts";
 
 type Row = (typeof ScheduleQuery.result.Type)["schedule"][number];
 
@@ -80,7 +80,7 @@ export function SchedulePage(props: {
   const zone = zoneOf(timeZone, now);
   const days = groupByDay(props.rows, (row) => row.release.airsAt, timeZone);
   const today = dayKey(now, timeZone);
-  const tomorrow = dayKey(DateTime.add(now, { days: 1 }), timeZone);
+  const tomorrow = nextDayKey(today);
   const soon = days.filter((day) => day.key === today || day.key === tomorrow);
   const later = days.filter((day) => day.key !== today && day.key !== tomorrow);
   const next = props.rows.find((row) => DateTime.isGreaterThan(row.release.airsAt, now));
