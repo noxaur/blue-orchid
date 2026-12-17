@@ -122,11 +122,11 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
               />
               {viewer === null ? (
                 <button type="button" className="pill pill-accent" onClick={() => void auth.signIn()}>
-                  Sign in<span className="hidden md:inline">&nbsp;with Discord</span>
+                  Sign in<span className="hidden xl:inline">&nbsp;with Discord</span>
                 </button>
               ) : (
                 <button type="button" className="pill pill-ghost" onClick={() => void auth.signOut()}>
-                  Sign out<span className="hidden md:inline">&nbsp;{viewer.name}</span>
+                  Sign out<span className="hidden xl:inline">&nbsp;{viewer.name}</span>
                 </button>
               )}
             </div>

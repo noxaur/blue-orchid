@@ -73,14 +73,14 @@ body {
   @apply mx-auto max-w-7xl px-[var(--gutter)];
 }
 
-/* Sticky from tablet width up. On a phone it scrolls away, so the schedule gets the whole screen. */
-/* The header has no background and scrolls away with the page, so it never covers anything. A banner reaches up
-   behind it: --header-height is the header's height, two rows on a phone and one from 40rem. */
+/* The header has no background: from 64rem, where it fits on one row, it stays at the top as you scroll, and only its
+   pills, which carry their own backgrounds, sit over the page. Below that it wraps into two rows and scrolls away, so
+   the page keeps the screen. A banner reaches up behind it: --header-height is the header's height. */
 :root {
   --header-height: 8rem;
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 64rem) {
   :root {
     --header-height: 4.5rem;
   }
@@ -92,8 +92,16 @@ body {
   view-transition-name: header;
 }
 
+@media (min-width: 64rem) {
+  .header {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* A pill like the rest of the header, so the name stays readable over the page as it scrolls under. */
 .brand {
-  @apply flex min-h-12 items-center gap-2.5 text-lg font-extrabold tracking-tight sm:gap-3 sm:text-xl;
+  @apply flex min-h-12 items-center gap-2.5 rounded-full bg-raised py-1 pr-4 pl-1 text-lg font-extrabold tracking-tight sm:gap-3 sm:text-xl;
   font-family: var(--font-display);
 }
 
