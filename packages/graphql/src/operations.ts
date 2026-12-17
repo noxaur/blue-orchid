@@ -18,6 +18,7 @@ const ScheduleResult = Schema.Struct({
         id: Schema.String,
         title: Schema.String,
         imageUrl: Schema.NullOr(Schema.String),
+        thumbnailUrl: Schema.NullOr(Schema.String),
         bannerUrl: Schema.NullOr(Schema.String),
       }),
       release: Schema.Struct({
@@ -39,6 +40,7 @@ export const ScheduleQuery = {
           id
           title
           imageUrl
+          thumbnailUrl
           bannerUrl
         }
         release {
@@ -132,7 +134,7 @@ const ShowsResult = Schema.Struct({
     Schema.Struct({
       id: Schema.String,
       title: Schema.String,
-      imageUrl: Schema.NullOr(Schema.String),
+      thumbnailUrl: Schema.NullOr(Schema.String),
       season: Schema.NullOr(Season),
       year: Schema.NullOr(Schema.Int),
       status: Schema.NullOr(Status),
@@ -147,7 +149,7 @@ export const ShowsQuery = {
       shows(search: $search, limit: 48) {
         id
         title
-        imageUrl
+        thumbnailUrl
         season
         year
         status
@@ -162,7 +164,7 @@ const SeasonShowsResult = Schema.Struct({
     Schema.Struct({
       id: Schema.String,
       title: Schema.String,
-      imageUrl: Schema.NullOr(Schema.String),
+      thumbnailUrl: Schema.NullOr(Schema.String),
       startDate: Schema.NullOr(PartialDate),
       status: Schema.NullOr(Status),
     }),
@@ -176,7 +178,7 @@ export const SeasonShowsQuery = {
       seasonShows(season: $season, year: $year) {
         id
         title
-        imageUrl
+        thumbnailUrl
         startDate
         status
       }

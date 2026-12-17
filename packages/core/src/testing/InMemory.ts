@@ -169,6 +169,7 @@ export const makeInMemory = Effect.fn("InMemory.make")(function* (seed: {
                   id: stored.id,
                   title: stored.title,
                   imageUrl: stored.imageUrl,
+                  thumbnailUrl: stored.thumbnailUrl,
                   bannerUrl: stored.bannerUrl,
                   episodes: stored.episodes,
                   format: stored.format,

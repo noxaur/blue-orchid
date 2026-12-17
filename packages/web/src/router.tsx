@@ -1,4 +1,4 @@
-import { ShowQuery, ShowsQuery, ViewerQuery } from "@blue-orchid/graphql/operations";
+import { SeasonShowsQuery, ShowQuery, ShowsQuery, ViewerQuery } from "@blue-orchid/graphql/operations";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -8,6 +8,7 @@ import {
   retainSearchParams,
   useNavigate,
 } from "@tanstack/react-router";
+import { DateTime } from "effect";
 import { useState } from "react";
 
 import { query } from "./api.ts";
@@ -15,6 +16,8 @@ import { run } from "./runtime.ts";
 import { isTimeZone, localTimeZone } from "./schedule/days.ts";
 import { loadWeek } from "./schedule/loadWeek.ts";
 import { SchedulePage } from "./schedule/SchedulePage.tsx";
+import { seasonAt, seasons } from "./seasons/seasons.ts";
+import { SeasonsPage } from "./seasons/SeasonsPage.tsx";
 import { SearchPage } from "./search/SearchPage.tsx";
 import { ShowPage } from "./show/ShowPage.tsx";
 import { useNow } from "./ui/useNow.ts";
@@ -82,14 +85,22 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     return (
       <div className="min-h-dvh">
         <header className="header">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2.5 gap-y-3 px-[var(--gutter)] py-3">
-            <Link to="/" className="brand">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-3 px-[var(--gutter)] py-3 sm:gap-x-6">
+            <Link to="/" className="brand order-1">
               <span className="brand-mark">
                 <OrchidMark />
               </span>
               Blue Orchid
             </Link>
-            <div className="flex items-center gap-2 sm:order-last">
+            <nav aria-label="Main" className="nav order-3 sm:order-2">
+              <Link to="/" activeOptions={{ exact: true, includeSearch: false }}>
+                Home
+              </Link>
+              <Link to="/seasons" activeOptions={{ includeSearch: false }}>
+                Seasons
+              </Link>
+            </nav>
+            <div className="order-2 ml-auto flex items-center gap-2 sm:order-4 sm:ml-0">
               <ZonePicker
                 timeZone={tz ?? localTimeZone()}
                 localZone={localTimeZone()}
@@ -108,7 +119,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
             </div>
             <form
               role="search"
-              className="search-field"
+              className="search-field order-4 sm:order-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void navigate({ to: "/search", search: (previous) => ({ ...previous, q: search.trim() }) });
@@ -202,8 +213,33 @@ const searchRoute = createRoute({
   },
 });
 
+const seasonsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/seasons",
+  validateSearch: (search: Record<string, unknown>): { season?: (typeof seasons)[number]; year?: number } => {
+    const season = seasons.find((each) => each === search["season"]);
+    const year = search["year"];
+    return season !== undefined && typeof year === "number" && Number.isInteger(year) ? { season, year } : {};
+  },
+  loaderDeps: ({ search }) => ({ season: search.season, year: search.year, timeZone: search.tz ?? localTimeZone() }),
+  loader: ({ deps }) => {
+    const current = seasonAt(DateTime.nowUnsafe(), deps.timeZone);
+    const picked =
+      deps.season === undefined || deps.year === undefined ? current : { season: deps.season, year: deps.year };
+    return run(query(SeasonShowsQuery, { season: picked.season, year: picked.year })).then(({ seasonShows }) => ({
+      current,
+      picked,
+      shows: seasonShows,
+    }));
+  },
+  component: function Seasons() {
+    const { current, picked, shows } = seasonsRoute.useLoaderData();
+    return <SeasonsPage current={current} picked={picked} shows={shows} />;
+  },
+});
+
 /** Every page. Add a route here and the router's types follow. */
-const routeTree = rootRoute.addChildren([scheduleRoute, showRoute, searchRoute]);
+const routeTree = rootRoute.addChildren([scheduleRoute, showRoute, searchRoute, seasonsRoute]);
 
 /** Page changes run as view transitions: the stylesheet fades pages and morphs a poster into the show page's. */
 export const makeRouter = (auth: Auth) =>

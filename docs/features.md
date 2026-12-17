@@ -7,9 +7,12 @@ you ask for a change or describe one, and run the feature itself before you call
 
 Start it with `pnpm dev` and open the URL it prints.
 
-- **This week's schedule** (`/`): every release in the next seven local days. Today and tomorrow are a poster wall,
-  the later days a sideways row each; the next episode carries a live countdown. Code: `packages/web/src/schedule/`.
-  Check: the posters show times, and each day heading is a local calendar day.
+- **This week's schedule** (`/`, Home): the next episode of each show as big cards with countdowns, then every
+  release in the next seven local days. Today and tomorrow are a poster wall, the later days a sideways row each.
+  Code: `packages/web/src/schedule/`. Check: the posters show times, and each day heading is a local calendar day.
+- **Seasons** (`/seasons`): the shows that started in a season, picked from cards for last season, this one and the
+  next two. Code: `packages/web/src/seasons/`. Check: pick each card; the posters change, and "This season" matches
+  today's date where you are.
 - **Show page** (`/shows/$id`): one show with its next episode and every episode date, in the reader's zone and
   JST. Code: `packages/web/src/show/`. Check: click a poster; it flies into the show page, and the next episode's row
   is lit.

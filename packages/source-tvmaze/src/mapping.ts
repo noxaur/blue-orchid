@@ -64,6 +64,7 @@ export const showOf = (show: TvmazeShow) => {
     title: show.name ?? `TVmaze show ${show.id}`,
     // We link to TVmaze's copy of the artwork rather than keep one; see docs/internals/decisions.md.
     imageUrl: show.image?.original ?? show.image?.medium ?? null,
+    thumbnailUrl: show.image?.medium ?? show.image?.original ?? null,
     bannerUrl: background?.resolutions?.original?.url ?? null,
     episodes: null,
     format: "tv",

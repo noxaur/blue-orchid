@@ -2,7 +2,6 @@ import type { ScheduleQuery } from "@blue-orchid/graphql/operations";
 import { Link } from "@tanstack/react-router";
 import { DateTime } from "effect";
 
-import { Banner } from "../ui/Banner.tsx";
 import { kindLabel } from "../ui/labels.ts";
 import { morphPoster } from "../ui/morph.ts";
 import { Poster } from "../ui/Poster.tsx";
@@ -32,7 +31,7 @@ function PosterCard(props: {
         <Poster
           id={row.show.id}
           title={row.show.title}
-          imageUrl={row.show.imageUrl}
+          imageUrl={row.show.thumbnailUrl}
           size={props.size}
           dim={aired}
           ring={props.isNext}
@@ -82,74 +81,109 @@ export function SchedulePage(props: {
   const later = days.filter((day) => day.key !== today && day.key !== tomorrow);
   const next = props.rows.find((row) => DateTime.isGreaterThan(row.release.airsAt, now));
 
-  const nextDay =
-    next === undefined
-      ? ""
-      : dayKey(next.release.airsAt, timeZone) === today
-        ? "Today"
-        : dayKey(next.release.airsAt, timeZone) === tomorrow
-          ? "Tomorrow"
-          : formatDate(next.release.airsAt, timeZone, { weekday: "long" });
+  // The next episode of each show, soonest first: the big cards at the top of the page.
+  const upcoming = props.rows
+    .filter((row) => DateTime.isGreaterThan(row.release.airsAt, now))
+    .filter((row, index, all) => all.findIndex((other) => other.show.id === row.show.id) === index)
+    .slice(0, 5);
+  const dayName = (key: string) => (key === today ? "Today" : key === tomorrow ? "Tomorrow" : null);
 
   return (
-    <main>
-      {next === undefined ? null : (
-        <Banner id={next.show.id} bannerUrl={next.show.bannerUrl} posterUrl={next.show.imageUrl} label="Up next">
-          <Link
-            to="/shows/$id"
-            params={{ id: next.show.id }}
-            className="poster-card banner-poster rise"
-            onClick={morphPoster}
-            aria-label={`${next.show.title}, episode ${next.release.episode}`}
-          >
-            <Poster id={next.show.id} title={next.show.title} imageUrl={next.show.imageUrl} size="l" ring />
-          </Link>
-          <div className="min-w-0 flex-[1_1_24rem]">
-            <p className="eyebrow rise text-orchid">
-              <span aria-hidden="true" className="pulse-dot mr-2 inline-block align-middle" />
-              Up next · {countdown(next.release.airsAt, now)}
-            </p>
-            <p className="display rise mt-4" style={stagger(1)}>
-              {next.show.title}
-            </p>
-            <p className="rise mt-4 text-base text-soft sm:text-lg" style={stagger(2)}>
-              Episode {next.release.episode} · {nextDay} at{" "}
-              <span className="font-mono text-text">{formatTime(next.release.airsAt, timeZone)}</span> in {zone.city}
-            </p>
-            <div className="rise mt-7" style={stagger(3)}>
-              <Link to="/shows/$id" params={{ id: next.show.id }} className="pill pill-accent px-6">
-                See the show
-              </Link>
-            </div>
-          </div>
-        </Banner>
-      )}
-
-      <div className="page">
-        <section aria-labelledby="soon" className="pt-10 sm:pt-14">
-          <p className="eyebrow rise text-muted">
-            In {zone.city} time · {zone.offset}
+    <main className="page">
+      <section aria-labelledby="next" className="pt-8 sm:pt-12">
+        <h1 id="next" className="display rise">
+          Coming up next
+        </h1>
+        <p className="rise mt-3.5 text-base text-soft" style={stagger(1)}>
+          The next episode of each show, in {zone.city} time.
+        </p>
+        {upcoming.length === 0 ? (
+          <p className="rise mt-10 text-lg text-muted" style={stagger(2)}>
+            No episodes this week yet. The schedule fills in after the next sync.
           </p>
-          <h1 id="soon" className="display rise mt-4" style={stagger(1)}>
+        ) : (
+          <ul className="cards mt-7">
+            {upcoming.map((row, index) => (
+              <li key={rowKey(row)} className="rise min-w-0" style={stagger(index + 2)}>
+                <Link to="/shows/$id" params={{ id: row.show.id }} className="poster-card" onClick={morphPoster}>
+                  <Poster
+                    id={row.show.id}
+                    title={row.show.title}
+                    imageUrl={row.show.imageUrl}
+                    size="m"
+                    ring={row === next}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className={row === next ? "next-pill" : "count-pill"}>
+                        {row === next ? <span aria-hidden="true" className="pulse-dot" /> : null}
+                        {countdown(row.release.airsAt, now)}
+                      </span>
+                      {row.release.kind === "raw" ? null : <span className="tag">{kindLabel[row.release.kind]}</span>}
+                    </div>
+                  </Poster>
+                  <span className="mt-3 flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-sm font-medium">
+                      {dayName(dayKey(row.release.airsAt, timeZone)) ??
+                        formatDate(row.release.airsAt, timeZone, { weekday: "short" })}{" "}
+                      {formatTime(row.release.airsAt, timeZone)}
+                    </span>
+                    <span className="text-[13px] text-muted">Episode {row.release.episode}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="soon" className="mt-20">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="soon" className="headline reveal">
             Airing today and tomorrow
-          </h1>
-          <p className="rise mt-4 max-w-xl text-base text-soft sm:text-lg" style={stagger(2)}>
-            Every new episode from Japan this week, at the time it airs where you are.
-          </p>
+          </h2>
+          <span className="reveal text-[13px] text-muted">
+            Every new episode from Japan, in {zone.city} time ({zone.offset})
+          </span>
+        </div>
+        {soon.map((day) => (
+          <div key={day.key} className="mt-7">
+            <h3 className="day-heading reveal">
+              <span className={day.key === today ? "text-orchid" : "text-text"}>{dayName(day.key)}</span>
+              <span className="text-muted">
+                {day.label} · {day.rows.length} {day.rows.length === 1 ? "episode" : "episodes"}
+              </span>
+            </h3>
+            <ul className="wall">
+              {day.rows.map((row, index) => (
+                <PosterCard
+                  key={rowKey(row)}
+                  row={row}
+                  index={index}
+                  timeZone={timeZone}
+                  now={now}
+                  isNext={row === next}
+                  size="m"
+                />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
 
-          {days.length === 0 ? (
-            <p className="rise mt-16 text-lg text-muted" style={stagger(3)}>
-              No episodes this week yet. The schedule fills in after the next sync.
-            </p>
-          ) : null}
-
-          {soon.map((day) => (
-            <div key={day.key} className="mt-12">
-              <h2 className={`label rise mb-5 ${day.key === today ? "text-orchid" : "text-muted"}`}>
-                {day.key === today ? "Today" : "Tomorrow"} · {day.label} · {day.rows.length}{" "}
-                {day.rows.length === 1 ? "episode" : "episodes"}
-              </h2>
-              <ul className="wall">
+      {later.length === 0 ? null : (
+        <section aria-labelledby="later" className="mt-20">
+          <h2 id="later" className="headline reveal">
+            Later this week
+          </h2>
+          {later.map((day) => (
+            <div key={day.key} className="reveal mt-10">
+              <h3 className="day-heading">
+                <span className="text-text">{day.label}</span>
+                <span className="text-muted">
+                  {day.rows.length} {day.rows.length === 1 ? "episode" : "episodes"}
+                </span>
+              </h3>
+              <ul className="strip">
                 {day.rows.map((row, index) => (
                   <PosterCard
                     key={rowKey(row)}
@@ -158,42 +192,14 @@ export function SchedulePage(props: {
                     timeZone={timeZone}
                     now={now}
                     isNext={row === next}
-                    size="m"
+                    size="s"
                   />
                 ))}
               </ul>
             </div>
           ))}
         </section>
-
-        {later.length === 0 ? null : (
-          <section aria-labelledby="later" className="mt-20 sm:mt-28">
-            <h2 id="later" className="headline reveal">
-              Later this week
-            </h2>
-            {later.map((day) => (
-              <div key={day.key} className="reveal mt-10">
-                <h3 className="label mb-4 text-muted">
-                  {day.label} · {day.rows.length} {day.rows.length === 1 ? "episode" : "episodes"}
-                </h3>
-                <ul className="strip">
-                  {day.rows.map((row, index) => (
-                    <PosterCard
-                      key={rowKey(row)}
-                      row={row}
-                      index={index}
-                      timeZone={timeZone}
-                      now={now}
-                      isNext={row === next}
-                      size="s"
-                    />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </section>
-        )}
-      </div>
+      )}
     </main>
   );
 }

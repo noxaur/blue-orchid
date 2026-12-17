@@ -69,6 +69,7 @@ describe("importCatalog", () => {
         id: syoboi,
         title: frieren.title,
         imageUrl: null,
+        thumbnailUrl: null,
         bannerUrl: null,
         episodes: 28,
         format: "tv",

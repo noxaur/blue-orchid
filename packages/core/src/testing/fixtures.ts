@@ -5,6 +5,7 @@ const frierenFields = {
   id: ShowId.make("anilist:154587"),
   title: "Frieren: Beyond Journey's End",
   imageUrl: null,
+  thumbnailUrl: null,
   bannerUrl: null,
   episodes: 28,
   format: "tv",

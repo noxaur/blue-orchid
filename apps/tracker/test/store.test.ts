@@ -43,6 +43,7 @@ const show = (id: string, siteIds: ReadonlyArray<string> = []) =>
     id: ShowId.make(id),
     title: `Show ${id}`,
     imageUrl: null,
+    thumbnailUrl: null,
     bannerUrl: null,
     episodes: null,
     format: null,
@@ -317,8 +318,16 @@ describe("store on D1", () => {
     "keeps a show's poster and banner links, and a later save replaces them",
     Effect.fn(function* () {
       const store = yield* localStore;
-      const pictured = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/1.jpg" });
-      const moved = showWith({ imageUrl: "https://p/1.jpg", bannerUrl: "https://b/2.jpg" });
+      const pictured = showWith({
+        imageUrl: "https://p/1.jpg",
+        thumbnailUrl: "https://t/1.jpg",
+        bannerUrl: "https://b/1.jpg",
+      });
+      const moved = showWith({
+        imageUrl: "https://p/1.jpg",
+        thumbnailUrl: "https://t/1.jpg",
+        bannerUrl: "https://b/2.jpg",
+      });
       const read = yield* Effect.gen(function* () {
         const catalog = yield* Catalog;
         yield* catalog.save({ shows: [pictured], releases: [], updates: [] });
